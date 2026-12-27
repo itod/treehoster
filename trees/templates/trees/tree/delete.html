@@ -1,0 +1,25 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Delete Tree" %}: {{tree.name}}{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Delete Tree" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>{% blocktrans with name=tree.name %}Are you sure you want to permanently delete the tree <strong>{{name}}</strong>?{% endblocktrans %}</p>
+    <p class="text-danger small">{% trans "This will remove all people, families, events, places, sources, citations, and tags in this tree." %}</p>
+    <form method="post" action="" class="th-form-actions">
+        {% csrf_token %}
+        {{form}}
+        <button type="submit" name="submit" class="btn btn-danger">{% trans "Delete Tree" %}</button>
+        <a href="{{tree.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+
+{% endblock %}

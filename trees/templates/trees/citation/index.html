@@ -1,0 +1,150 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Citations" %}: {{tree.name}}{% endblock %}
+{% block body-id %}citation-index{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Citations" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{tree.get_absolute_url}}">{{tree.name}}</a>
+            &middot; {{total_count}} {% if total_count == 1 %}{% trans "citation" %}{% else %}{% trans "citations" %}{% endif %}
+            {% if has_active_filters %}
+                &middot; {% blocktrans with shown=filtered_count %}{{shown}} matching{% endblocktrans %}
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a class="btn btn-secondary btn-sm" href="{% url 'trees:tree.search' tree.slug %}?type=citation">{% trans "Full-Text Search" %}</a>
+        {% if can_edit %}
+            <a class="btn btn-primary btn-sm" href="{% url 'trees:citation.add' tree.slug %}">{% trans "Add Citation" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="viz-controls-bar th-places-filter-bar mb-3">
+    <div class="th-places-pills" role="group" aria-label="{% trans 'Filter citations by status' %}">
+        <a href="?status=all{% if source_type_filter %}&amp;source_type={{source_type_filter|urlencode}}{% endif %}{% if sort_by != 'source' %}&amp;sort={{sort_by|urlencode}}{% endif %}{% if search_q %}&amp;q={{search_q|urlencode}}{% endif %}" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">
+            {% trans "All" %} ({{total_count}})
+        </a>
+        <a href="?status=scans{% if source_type_filter %}&amp;source_type={{source_type_filter|urlencode}}{% endif %}{% if sort_by != 'source' %}&amp;sort={{sort_by|urlencode}}{% endif %}{% if search_q %}&amp;q={{search_q|urlencode}}{% endif %}" class="btn btn-sm {% if status_filter == 'scans' %}btn-primary{% else %}btn-secondary{% endif %}">
+            {% trans "With Scans" %} ({{scans_count}})
+        </a>
+        <a href="?status=transcriptions{% if source_type_filter %}&amp;source_type={{source_type_filter|urlencode}}{% endif %}{% if sort_by != 'source' %}&amp;sort={{sort_by|urlencode}}{% endif %}{% if search_q %}&amp;q={{search_q|urlencode}}{% endif %}" class="btn btn-sm {% if status_filter == 'transcriptions' %}btn-primary{% else %}btn-secondary{% endif %}">
+            {% trans "Transcribed" %} ({{transcriptions_count}})
+        </a>
+        {% if scan_only_count or status_filter == 'scan_only' %}
+            <a href="?status=scan_only{% if source_type_filter %}&amp;source_type={{source_type_filter|urlencode}}{% endif %}{% if sort_by != 'source' %}&amp;sort={{sort_by|urlencode}}{% endif %}{% if search_q %}&amp;q={{search_q|urlencode}}{% endif %}" class="btn btn-sm {% if status_filter == 'scan_only' %}btn-primary{% else %}btn-secondary{% endif %}">
+                {% trans "Needs Transcription" %} ({{scan_only_count}})
+            </a>
+        {% endif %}
+        {% if unlinked_count or status_filter == 'unlinked' %}
+            <a href="?status=unlinked{% if source_type_filter %}&amp;source_type={{source_type_filter|urlencode}}{% endif %}{% if sort_by != 'source' %}&amp;sort={{sort_by|urlencode}}{% endif %}{% if search_q %}&amp;q={{search_q|urlencode}}{% endif %}" class="btn btn-sm {% if status_filter == 'unlinked' %}btn-primary{% else %}btn-secondary{% endif %}">
+                {% trans "Unlinked" %} ({{unlinked_count}})
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="viz-ctrl-group th-index-filter-inputs">
+        <input type="hidden" name="status" value="{{status_filter}}"/>
+        {% if source_types %}
+            <select name="source_type" class="form-select form-select-sm" aria-label="{% trans 'Source type' %}">
+                <option value="">{% trans "All source types" %}</option>
+                {% for st in source_types %}
+                    <option value="{{st.code}}"{% if source_type_filter == st.code %} selected{% endif %}>{{st.name}}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <select name="sort" class="form-select form-select-sm" aria-label="{% trans 'Sort citations' %}">
+            <option value="source"{% if sort_by == 'source' %} selected{% endif %}>{% trans "Sort: Source" %}</option>
+            <option value="date_asc"{% if sort_by == 'date_asc' %} selected{% endif %}>{% trans "Sort: Oldest Date" %}</option>
+            <option value="date_desc"{% if sort_by == 'date_desc' %} selected{% endif %}>{% trans "Sort: Newest Date" %}</option>
+            <option value="recent"{% if sort_by == 'recent' %} selected{% endif %}>{% trans "Sort: Recently Updated" %}</option>
+        </select>
+        <input type="search" name="q" value="{{search_q}}" class="form-control form-control-sm" placeholder="{% trans 'Filter citations…' %}" aria-label="{% trans 'Filter citations' %}"/>
+        <button type="submit" class="btn btn-secondary btn-sm">{% trans "Apply" %}</button>
+        {% if has_active_filters %}
+            <a href="{% url 'trees:citation.index' tree.slug %}" class="btn btn-secondary btn-sm">{% trans "Clear" %}</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="th-cite-card">
+    {% if paginator.count %}
+        <div class="small text-muted mb-2">
+            {% blocktrans with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}Showing {{start}}–{{end}} of {{total}} citations{% endblocktrans %}
+        </div>
+    {% endif %}
+    <div class="th-table-scroll">
+        <table class="table th-archival-table">
+            <thead>
+                <tr>
+                    <th class="th-col-num text-end">#</th>
+                    <th>{% trans "Source" %}</th>
+                    <th>{% trans "Label / Locator" %}</th>
+                    <th class="text-end">{% trans "Date" %}</th>
+                    <th class="text-end">{% trans "Text" %}</th>
+                    <th class="text-end">{% trans "Scans" %}</th>
+                    <th class="text-end">{% trans "Links" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for citation in citations %}
+                    {% cycle 'o' '' as rowclass silent %}
+                    <tr class="{{rowclass}}">
+                        <td class="th-col-num text-end text-muted small">{{page_obj.start_index|add:forloop.counter0}}.</td>
+                        <td>
+                            <a href="{{citation.source.get_absolute_url}}">{{citation.source.name}}</a>
+                            <div class="small text-muted">{{citation.source.source_type.name}}</div>
+                        </td>
+                        <td>
+                            <a href="{{citation.get_absolute_url}}"><strong>{{citation.display_title}}</strong></a>
+                            {% if citation.locator %}<div class="small text-muted">{{citation.locator}}</div>{% endif %}
+                        </td>
+                        <td class="text-end text-nowrap small">{{citation.date_text|default_if_none:""}}</td>
+                        <td class="text-end text-nowrap">{{citation.transcription_count}}</td>
+                        <td class="text-end text-nowrap">{{citation.image_count}}</td>
+                        <td class="text-end text-nowrap small text-muted">{{citation.event_count}} / {{citation.person_count}}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-muted">{% trans "No citations match the current filters." %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination_links %}
+        <nav class="th-search-pagination mt-3" aria-label="{% trans 'Citations pagination' %}">
+            {% if prev_qs %}
+                <a class="btn btn-secondary btn-sm" href="{% url 'trees:citation.index' tree.slug %}{{prev_qs}}">&larr; {% trans "Previous" %}</a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">&larr; {% trans "Previous" %}</span>
+            {% endif %}
+
+            <div class="th-search-page-numbers">
+                {% for link in pagination_links %}
+                    {% if link.ellipsis %}
+                        <span class="th-search-page-ellipsis">&hellip;</span>
+                    {% elif link.active %}
+                        <span class="th-search-page-num is-active" aria-current="page">{{link.number}}</span>
+                    {% else %}
+                        <a class="th-search-page-num" href="{% url 'trees:citation.index' tree.slug %}{{link.qs}}">{{link.number}}</a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            {% if next_qs %}
+                <a class="btn btn-secondary btn-sm" href="{% url 'trees:citation.index' tree.slug %}{{next_qs}}">{% trans "Next" %} &rarr;</a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">{% trans "Next" %} &rarr;</span>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
+
+{% endblock %}

@@ -1,0 +1,70 @@
+# Example Nginx reverse-proxy configuration for TreeHoster (Gunicorn + static/media outside code checkout).
+# Copy to your private deployment config and replace example.com / paths / SSL certificates.
+
+server {
+    server_name example.com www.example.com;
+
+    client_max_body_size 25M;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+
+    location = /favicon.ico {
+        alias /var/www/example.com/static/trees/i/icon_16@2x.png;
+        access_log off;
+        log_not_found off;
+        expires 30d;
+        add_header Cache-Control "public";
+        add_header X-Content-Type-Options "nosniff";
+    }
+
+    # Public deployment: serve media directly from disk.
+    # For private deployments (REQUIRE_LOGIN=1), remove `location /media/` and
+    # uncomment `location /_protected_media/` below so Django gates access via X-Accel-Redirect.
+    location /media/ {
+        alias /var/www/example.com/media/;
+        expires 30d;
+        add_header Cache-Control "public";
+        add_header X-Content-Type-Options "nosniff";
+    }
+
+    # location /_protected_media/ {
+    #     internal;
+    #     alias /var/www/example.com/media/;
+    #     add_header Cache-Control "private, max-age=86400";
+    #     add_header X-Content-Type-Options "nosniff";
+    # }
+
+    location /static/ {
+        root /var/www/example.com;
+        expires 30d;
+        add_header Cache-Control "public";
+        add_header X-Content-Type-Options "nosniff";
+    }
+
+    location / {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn-treehoster.sock;
+    }
+
+    listen [::]:443 ssl;
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+}
+
+server {
+    if ($host = www.example.com) {
+        return 301 https://$host$request_uri;
+    }
+    if ($host = example.com) {
+        return 301 https://$host$request_uri;
+    }
+
+    listen 80;
+    listen [::]:80;
+    server_name example.com www.example.com;
+    return 404;
+}

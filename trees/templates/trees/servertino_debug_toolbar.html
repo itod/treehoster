@@ -1,0 +1,32 @@
+{% if display %}
+{% autoescape off %}
+
+<div id="my-toolbar">
+    <table>
+        {% for key, val in domainEnums %}
+           <tr>
+               <td class="r">{{val}}</td>
+               <td class="l">{{key}}</td>
+           </tr>
+        {% endfor %}
+    </table>
+    <hr/>
+    <table>
+        {% for key, val in entities %}
+           <tr>
+               <td class="r">{{val}}</td>
+               <td class="l">{{key}}</td>
+           </tr>
+        {% endfor %}
+    </table>
+    <hr/>
+    <table>
+        <tr>
+            <td class="r">{{queryCount}}</td>
+            <td class="l">Query Count</td>
+        </tr>
+    </table>
+</div>
+
+{% endautoescape %}
+{% endif %}

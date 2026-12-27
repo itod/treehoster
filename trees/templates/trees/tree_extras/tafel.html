@@ -1,0 +1,47 @@
+{% load i18n humanize %}{% if groups %}<div class="th-tafel-embed-card{% if wide %} th-tafel-embed-wide{% endif %}">
+    <div class="th-tafel-embed-head">
+        <div class="th-tafel-embed-meta">
+            {% if ancestor_count %}
+                <span class="th-tafel-embed-stat"><strong>{{ancestor_count|intcomma}}</strong> {% if ancestor_count == 1 %}{% trans "ancestor" %}{% else %}{% trans "ancestors" %}{% endif %}</span>
+                <span class="th-tafel-embed-sep">&middot;</span>
+                <span class="th-tafel-embed-stat"><strong>{{generation_count}}</strong> {% if generation_count == 1 %}{% trans "generation" %}{% else %}{% trans "generations" %}{% endif %}</span>
+            {% else %}
+                <span class="th-tafel-embed-stat"><strong>1</strong> {% trans "person" %}</span>
+            {% endif %}
+        </div>
+        {% if show_full_link or show_fan_link %}
+            <div class="th-tafel-embed-actions">
+                {% if show_full_link %}<a class="th-tafel-embed-action" href="{{root.get_tafel_url}}">{% trans "Full Table" %}</a>{% endif %}
+                {% if show_fan_link %}<a class="th-tafel-embed-action" href="{{root.get_fan_url}}">{% trans "Fan Chart" %}</a>{% endif %}
+            </div>
+        {% endif %}
+    </div>
+    <div class="th-tafel-embed-scroll">
+        <table class="table table-sm tafel-embed th-tafel-embed-table">
+            <tbody>
+            {% for group in groups %}
+                <tr class="th-tafel-embed-gen-row">
+                    <td colspan="2">
+                        <div class="th-tafel-embed-gen-inner">
+                            <span class="th-tafel-embed-gen-title">{{group.label}}</span>
+                            <span class="th-tafel-embed-gen-count">{{group.count|intcomma}} / {{group.max_slots|intcomma}}</span>
+                        </div>
+                    </td>
+                </tr>
+                {% for mem in group.members %}
+                    <tr class="th-tafel-embed-row {{mem.side_class}}">
+                        <td class="th-tafel-embed-num">{{mem.index|intcomma}}</td>
+                        <td class="th-tafel-embed-person">
+                            <div class="th-tafel-embed-person-inner">
+                                <span class="th-tafel-embed-dot {{mem.gender_class}}"></span>
+                                <a class="th-tafel-embed-link" href="{{mem.person.get_absolute_url}}">{% if mem.person.given_name %}{{mem.person.given_name}}{% endif %}{% if mem.person.given_name and mem.person.family_name %} {% endif %}{% if mem.person.family_name %}<span class="th-tafel-embed-surname">{{mem.person.family_name}}</span>{% endif %}{% if mem.person.suffix %}, {{mem.person.suffix}}{% endif %}{% if not mem.person.given_name and not mem.person.family_name %}{% trans "Unknown" %}{% endif %}</a>
+                                {% if mem.years_display %}<span class="th-tafel-embed-years">{{mem.years_display}}</span>{% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>{% endif %}

@@ -1,0 +1,26 @@
+[
+{
+  "model": "sites.site",
+  "pk": 1,
+  "fields": {
+    "domain": "example.com",
+    "name": "Tree Hoster"
+  }
+},
+{
+  "model": "sites.site",
+  "pk": 2,
+  "fields": {
+    "domain": "staging.example.com",
+    "name": "STAGE: Tree Hoster"
+  }
+},
+{
+  "model": "sites.site",
+  "pk": 3,
+  "fields": {
+    "domain": "localhost:8000",
+    "name": "DEV: Tree Hoster"
+  }
+}
+]

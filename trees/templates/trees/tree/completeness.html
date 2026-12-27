@@ -1,0 +1,242 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Pedigree Completeness" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-completeness{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}" defer></script>
+<script type="text/javascript" src="{% static 'trees/completeness.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+{% if completeness_data %}
+{{ completeness_data|json_script:"completeness-chart-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Pedigree Completeness &amp; Collapse" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            &middot;
+            {% if completeness_data.focus.url %}
+                <a href="{{ completeness_data.focus.url }}">{{ completeness_data.focus.name }}</a>
+            {% else %}
+                {{ completeness_data.focus.name }}
+            {% endif %}
+            {% if not completeness_data.is_root_person and completeness_data.root_viz_url %}
+                &middot; <a href="{{ completeness_data.root_viz_url }}">{% trans "Reset to Root" %}</a>
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        {% if completeness_data.focus.fan_url %}
+            <a href="{{ completeness_data.focus.fan_url }}" class="btn btn-secondary btn-sm">{% trans "Open in Fan Chart" %}</a>
+        {% endif %}
+        {% if completeness_data.focus.hourglass_url %}
+            <a href="{{ completeness_data.focus.hourglass_url }}" class="btn btn-secondary btn-sm">{% trans "Open in Hourglass" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Summary KPI Cards -->
+<div class="viz-kpi-grid">
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{{ completeness_data.summary.total_known_slots }}</div>
+        <div class="viz-kpi-label">{% trans "Known Ancestor Slots" %}</div>
+    </div>
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{{ completeness_data.summary.total_unique_ancestors }}</div>
+        <div class="viz-kpi-label">{% trans "Unique Ancestors" %}</div>
+    </div>
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{{ completeness_data.summary.implex_pct }}%</div>
+        <div class="viz-kpi-label">{% trans "Pedigree Collapse (Implex)" %}</div>
+        <div class="viz-kpi-sub">{{ completeness_data.summary.total_collapsed_slots }} {% trans "repeated slots" %}</div>
+    </div>
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{% trans "Gen" %} {{ completeness_data.summary.complete_through_gen }}</div>
+        <div class="viz-kpi-label">{% trans "100% Complete Through" %}</div>
+        <div class="viz-kpi-sub">{% trans "Deepest" %}: {% trans "Gen" %} {{ completeness_data.summary.max_generation }}</div>
+    </div>
+</div>
+
+<!-- Interactive Ahnentafel Slot Matrix -->
+<section class="viz-section">
+    <div class="viz-section-head">
+        <div>
+            <h2>{% trans "Ancestor Slot Matrix" %}</h2>
+            <p class="text-muted small mb-0">
+                {% trans "Each row splits into 2ⁿ Ahnentafel slots. Hover or click any repeated ancestor to highlight every branch where they appear." %}
+            </p>
+        </div>
+        <label class="viz-ctrl-group">
+            <span class="viz-ctrl-label">{% trans "Color" %}</span>
+            <select id="comp-color-select" class="form-select form-select-sm">
+                <option value="status">{% trans "By Coverage &amp; Collapse" %}</option>
+            </select>
+        </label>
+    </div>
+
+    <div id="comp-highlight-bar" class="viz-highlight-bar" hidden>
+        <span id="comp-highlight-text"></span>
+        <button type="button" id="comp-highlight-clear" class="btn btn-secondary btn-sm">{% trans "Clear Highlight" %}</button>
+    </div>
+
+    <div id="comp-matrix-svg-host" class="viz-comp-matrix-host"></div>
+    <div id="comp-matrix-legend" class="viz-comp-legend"></div>
+</section>
+
+<!-- Per-Generation Completeness Bars -->
+<section class="viz-section">
+    <h2>{% trans "Coverage by Generation" %}</h2>
+    <div class="table-responsive">
+        <table class="table table-sm viz-comp-table">
+            <thead>
+                <tr>
+                    <th>{% trans "Gen" %}</th>
+                    <th>{% trans "Possible" %}</th>
+                    <th>{% trans "Known" %}</th>
+                    <th>{% trans "Unique" %}</th>
+                    <th>{% trans "Collapsed" %}</th>
+                    <th>{% trans "Coverage" %}</th>
+                    <th class="viz-comp-bar-col">{% trans "Distribution" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in completeness_data.generations %}
+                <tr>
+                    <td><strong>{{ g.level }}</strong></td>
+                    <td>{{ g.possible_slots }}</td>
+                    <td>{{ g.filled_slots }}</td>
+                    <td>{{ g.unique_slots }}</td>
+                    <td>{% if g.collapsed_slots %}<span class="viz-collapse-pill">{{ g.collapsed_slots }}</span>{% else %}0{% endif %}</td>
+                    <td>{{ g.coverage_pct }}%</td>
+                    <td>
+                        <div class="viz-gen-bar" title="{{ g.filled_slots }} / {{ g.possible_slots }} ({{ g.coverage_pct }}%)">
+                            <svg viewBox="0 0 100 10" preserveAspectRatio="none" class="viz-gen-bar-svg" aria-hidden="true">
+                                <rect x="0" y="0" width="{% widthratio g.unique_slots g.possible_slots 100 %}" height="10" class="viz-gen-bar-unique-rect"/>
+                                {% if g.collapsed_slots %}
+                                <rect x="{% widthratio g.unique_slots g.possible_slots 100 %}" y="0" width="{% widthratio g.collapsed_slots g.possible_slots 100 %}" height="10" class="viz-gen-bar-collapse-rect"/>
+                                {% endif %}
+                            </svg>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Pedigree Collapse Table -->
+<section class="viz-section">
+    <h2>{% trans "Pedigree Collapse (Shared Ancestors)" %} ({{ completeness_data.summary.repeated_ancestors_count }})</h2>
+    {% if completeness_data.collapse_people %}
+    <div class="table-responsive">
+        <table class="table table-sm viz-comp-table">
+            <thead>
+                <tr>
+                    <th>{% trans "Ancestor" %}</th>
+                    <th>{% trans "Years" %}</th>
+                    <th>{% trans "Appearances" %}</th>
+                    <th>{% trans "Ahnentafel Slots" %}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cp in completeness_data.collapse_people %}
+                <tr data-collapse-person-id="{{ cp.id }}">
+                    <td>
+                        {% if cp.url and not cp.private %}
+                            <a href="{{ cp.url }}"><strong>{{ cp.name }}</strong></a>
+                        {% else %}
+                            <span>{{ cp.name }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ cp.years }}</td>
+                    <td><span class="viz-collapse-pill">{{ cp.count }}&times;</span></td>
+                    <td class="small">
+                        {% for s in cp.slots %}
+                            <span class="viz-slot-chip">Gen {{ s.level }} #{{ s.index }}</span>
+                        {% endfor %}
+                    </td>
+                    <td class="text-end">
+                        {% if cp.id %}
+                            <button type="button" class="btn btn-secondary btn-sm" data-highlight-person-id="{{ cp.id }}">{% trans "Highlight" %}</button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">{% trans "No pedigree collapse detected — every known ancestor in this pedigree occupies a unique position." %}</p>
+    {% endif %}
+</section>
+
+<!-- Brick Walls (Missing Parents) -->
+<section class="viz-section">
+    <div class="viz-section-head">
+        <div>
+            <h2>{% trans "Research Brick Walls (Missing Parents)" %} <span id="comp-brick-count" class="small text-muted"></span></h2>
+            <p class="text-muted small mb-0">{% trans "Known direct ancestors whose father, mother, or both parents are not yet recorded." %}</p>
+        </div>
+        <div class="viz-brick-filters">
+            <select id="comp-brick-gen" class="form-select form-select-sm" aria-label="{% trans "Filter by generation" %}">
+                <option value="all">{% trans "All Generations" %}</option>
+                {% for g in completeness_data.generations %}
+                    <option value="{{ g.level }}">{% trans "Gen" %} {{ g.level }}</option>
+                {% endfor %}
+            </select>
+            <select id="comp-brick-side" class="form-select form-select-sm" aria-label="{% trans "Filter by missing parent" %}">
+                <option value="all">{% trans "Any Missing" %}</option>
+                <option value="both">{% trans "Both Parents" %}</option>
+                <option value="father">{% trans "Father Only" %}</option>
+                <option value="mother">{% trans "Mother Only" %}</option>
+            </select>
+            <input id="comp-brick-search" type="search" class="form-control form-control-sm" placeholder="{% trans "Filter name…" %}" autocomplete="off"/>
+        </div>
+    </div>
+
+    {% if completeness_data.brick_walls %}
+    <div class="table-responsive">
+        <table class="table table-sm viz-comp-table">
+            <thead>
+                <tr>
+                    <th>{% trans "Gen" %}</th>
+                    <th>#</th>
+                    <th>{% trans "Ancestor" %}</th>
+                    <th>{% trans "Years" %}</th>
+                    <th>{% trans "Missing" %}</th>
+                </tr>
+            </thead>
+            <tbody id="comp-brick-tbody">
+                {% for bw in completeness_data.brick_walls %}
+                <tr data-brick-gen="{{ bw.level }}" data-brick-side="{{ bw.missing_code }}" data-brick-name="{{ bw.name }}">
+                    <td>{{ bw.level }}</td>
+                    <td class="text-muted">#{{ bw.index }}</td>
+                    <td><a href="{{ bw.url }}">{{ bw.name }}</a></td>
+                    <td>{{ bw.years }}</td>
+                    <td><span class="viz-slot-chip">{{ bw.missing_label }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">{% trans "No brick walls found." %}</p>
+    {% endif %}
+</section>
+
+<div id="comp-tooltip" class="viz-fixed-tooltip" hidden></div>
+
+{% else %}
+<div class="container my-4">
+    <h2>{% trans "Pedigree Completeness" %}: {{ tree.name }}</h2>
+    <p>{% trans "This tree does not have a Root Person or Me Person set yet." %}</p>
+    <p><a href="{{ tree.get_absolute_url }}" class="btn btn-secondary">{% trans "Back to Tree" %}</a></p>
+</div>
+{% endif %}
+{% endblock %}

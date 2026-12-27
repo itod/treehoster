@@ -1,0 +1,17 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}Tree Hoster |{% trans "Edit Relationship" %}: {{relationship.name}}{% endblock %}
+
+{% block content %}
+
+<div class="row">
+    <div class="col">
+        <!-- <h2>{% trans "Edit Family" %}: <a href="{{family.get_absolute_url}}">{{family.name}}</a></h2> -->
+        <h2>{% trans "Edit Parents" %}</h2>
+    </div>
+</div>
+
+{% include 'trees/family/form.html' %}
+
+{% endblock %}

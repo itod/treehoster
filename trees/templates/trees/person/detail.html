@@ -1,0 +1,464 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Person" %}: {{person.name}}{% endblock %}
+{% block body-id %}person-detail{% endblock %}
+
+{% block head %}
+{% if lifepath_data %}
+<link rel="stylesheet" href="{% static 'trees/vendor/leaflet/leaflet.css' %}"/>
+<script type="text/javascript" src="{% static 'trees/vendor/leaflet/leaflet.js' %}" defer></script>
+<script type="text/javascript" src="{% static 'trees/historical_overlays.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/offline_world.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/mini_map.js' %}?v=4" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="row">
+    <div class="col-12">
+        <section id="person-header" aria-label="{% trans 'Vital Information' %}">
+            <div class="th-person-hero">
+                <div class="th-person-hero-identity">
+                    <div class="th-person-badge-col">
+                        {% gender_large person %}
+                    </div>
+                    <div class="th-person-main-col">
+                        <div class="th-person-title-row">
+                            <h1 class="person-name">{{person.name}}</h1>
+                            {% if is_owner %}
+                                {% visibility_badge person %}
+                            {% endif %}
+                        </div>
+
+                        <dl class="th-person-vitals">
+                            <div class="th-person-vital-row person-birth">
+                                <dt>{% trans "Birth" %}</dt>
+                                <dd>
+                                    <span class="th-vital-date">{{birth.date_text|default:"?"}}</span>
+                                    {% if birth.location %}
+                                        <span class="th-vital-sep" aria-hidden="true">&middot;</span>
+                                        <a href="{% url 'trees:location.detail' tree.slug birth.location %}">{{birth.location}}</a>
+                                    {% endif %}
+                                </dd>
+                            </div>
+                            {% if death %}
+                                <div class="th-person-vital-row person-death">
+                                    <dt>{% trans "Death" %}</dt>
+                                    <dd>
+                                        <span class="th-vital-date">{{death.date_text|default:"?"}}</span>
+                                        {% if death.location %}
+                                            <span class="th-vital-sep" aria-hidden="true">&middot;</span>
+                                            <a href="{% url 'trees:location.detail' tree.slug death.location %}">{{death.location}}</a>
+                                        {% endif %}
+                                    </dd>
+                                </div>
+                            {% endif %}
+                        </dl>
+                    </div>
+                </div>
+
+                {% if can_edit or is_owner %}
+                    <div class="th-person-hero-actions">
+                        {% if can_edit %}
+                            <a class="add-edit-link th-action-primary" href="{{person.get_change_url}}">{% trans "Edit Person" %}</a>
+                        {% endif %}
+                        {% if is_owner %}
+                            <a class="add-edit-link th-action-subtle" href="{{person.get_admin_url}}">{% trans "Admin" %}</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if tree_span and tree_span.mrca_person or relation_anchor == person or person.tags %}
+                <div class="th-person-context">
+                    {% if relation_mode == 'me' and person != relation_anchor and tree_span.mrca_person %}
+                        <div class="th-person-relation-lines">
+                            <span>{{person.gender.possessive_pronoun|title}} relation to me: {{tree_span.relation_to_lhs.other}}{% if debug %} <small class="text-muted">({{tree_span.lhs_mrca.level}} : {{tree_span.rhs_mrca.level}})</small>{% endif %}</span>
+                            <span class="th-vital-sep" aria-hidden="true">&middot;</span>
+                            <span>My relation to {{person.gender.third_person_pronoun}}: {{tree_span.relation_to_rhs.other}}{% if debug %} <small class="text-muted">({{tree_span.rhs_mrca.level}} : {{tree_span.lhs_mrca.level}})</small>{% endif %}</span>
+                        </div>
+                    {% elif relation_mode == 'me_offset' and tree_span.mrca_person %}
+                        <div class="th-person-relation-lines">
+                            <span>{{person.gender.possessive_pronoun|title}} relation to me: {{tree_span.relation_to_lhs.other}}</span>
+                            <span class="th-vital-sep" aria-hidden="true">&middot;</span>
+                            <span>My relation to {{person.gender.third_person_pronoun}}: {{tree_span.relation_to_rhs.other}}</span>
+                        </div>
+                    {% elif relation_mode == 'root' and person != relation_anchor and tree_span.mrca_person %}
+                        <div class="th-person-relation-lines">
+                            <span>{{person.gender.possessive_pronoun|title}} relation to {{relation_anchor.name}}: {{tree_span.relation_to_lhs.other}}</span>
+                            <span class="th-vital-sep" aria-hidden="true">&middot;</span>
+                            <span>{{relation_anchor.name}}'s relation to {{person.gender.third_person_pronoun}}: {{tree_span.relation_to_rhs.other}}</span>
+                        </div>
+                    {% endif %}
+
+                    <div class="th-person-status-tags">
+                        {% if relation_mode == 'me' and relation_anchor == person %}
+                            <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Me" %}</span>
+                        {% elif relation_mode == 'root' and relation_anchor == person %}
+                            <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Root Person" %}</span>
+                        {% elif relation_mode == 'me' and tree_span and tree_span.mrca_person == person %}
+                            <span class="th-cite-meta-pill th-cite-role-pill">{% trans "My Direct Ancestor" %}</span>
+                        {% elif relation_mode == 'me_offset' and tree_span and tree_span.mrca_person == person %}
+                            <span class="th-cite-meta-pill th-cite-role-pill">{% trans "My Direct Ancestor" %}</span>
+                        {% elif relation_mode == 'root' and tree_span and tree_span.mrca_person == person %}
+                            <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Direct Ancestor of" %} {{relation_anchor.name}}</span>
+                        {% elif tree_span and tree_span.mrca_person %}
+                            <span class="th-person-mrca">
+                                {% if relation_mode == 'me' or relation_mode == 'me_offset' %}
+                                    MRCA: <a href="{{tree_span.mrca_person.get_absolute_url}}">{{tree_span.mrca_person.title}}</a>
+                                    <span class="text-muted">(my {{tree_span.relation_to_lhs.mrca}}, {{person.gender.possessive_pronoun}} {{tree_span.relation_to_rhs.mrca}})</span>
+                                {% else %}
+                                    MRCA: <a href="{{tree_span.mrca_person.get_absolute_url}}">{{tree_span.mrca_person.title}}</a>
+                                    <span class="text-muted">({{relation_anchor.name}}'s {{tree_span.relation_to_lhs.mrca}}, {{person.gender.possessive_pronoun}} {{tree_span.relation_to_rhs.mrca}})</span>
+                                {% endif %}
+                            </span>
+                        {% endif %}
+
+                        {% if person.tags %}
+                            <div class="th-person-tags" aria-label="{% trans 'Tags' %}">
+                                {% for tag in person.tags %}
+                                    <a class="th-person-tag-chip" href="{{tag.get_absolute_url}}">{{tag.name}}</a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <nav class="th-person-views-bar" aria-label="{% trans 'Person Views and Visualizations' %}">
+                {% if relation_url %}
+                    {% if relation_mode == 'me' %}
+                        <a class="th-person-view-link" href="{{relation_url}}">{% trans "Relationship to Me" %}</a>
+                    {% else %}
+                        <a class="th-person-view-link" href="{{relation_url}}">{% trans "Relationship to" %} {{relation_anchor.name}}</a>
+                    {% endif %}
+                {% endif %}
+                <a class="th-person-view-link" href="{{person.get_tafel_url}}">{% trans "Tafel" %}</a>
+                <a class="th-person-view-link" href="{{person.get_mini_tree_url}}">{% trans "Tree" %}</a>
+                <a class="th-person-view-link" href="{{person.get_fan_url}}">{% trans "Fan" %}</a>
+                <a class="th-person-view-link" href="{{person.get_hourglass_url}}">{% trans "Hourglass" %}</a>
+                <a class="th-person-view-link" href="{{person.get_descendants_url}}">{% trans "Descendants" %}</a>
+                <a class="th-person-view-link" href="{{person.get_map_url}}">{% trans "Map" %}</a>
+                <a class="th-person-view-link" href="{{person.get_timeline_url}}">{% trans "Timeline" %}</a>
+                <a class="th-person-view-link" href="{{person.get_completeness_url}}">{% trans "Completeness" %}</a>
+                <a class="th-person-view-link" href="{{person.get_evidence_url}}">{% trans "Evidence" %}</a>
+                <a class="th-person-view-link" href="{{person.get_constellation_url}}">{% trans "Constellation" %}</a>
+                <a class="th-person-view-link" href="{{person.get_time_machine_url}}">{% trans "Time Machine" %}</a>
+                <a class="th-person-view-link" href="{{person.get_stripes_url}}">{% trans "Stripes" %}</a>
+            </nav>
+        </section>
+    </div> <!-- col -->
+</div> <!-- row -->
+
+{% if lifepath_data %}
+<div class="row th-lifepath-row">
+    <div class="col-12">
+        {{ lifepath_data|json_script:"person-lifepath-data" }}
+        <details class="th-lifepath-card">
+            <summary class="th-lifepath-summary">
+                <span class="th-lifepath-summary-left">
+                    <span class="th-lifepath-title">{% trans "Life-Path Map" %}</span>
+                    <span class="th-lifepath-meta">
+                        &mdash; {{ lifepath_data.stops|length }} {% if lifepath_data.stops|length == 1 %}{% trans "mapped stop" %}{% else %}{% trans "mapped stops" %}{% endif %}{% if lifepath_data.summary_route.route_text %} &middot; {{ lifepath_data.summary_route.route_text }}{% endif %}
+                    </span>
+                </span>
+                <a href="{{ person.get_map_url }}" class="th-lifepath-full-link">{% trans "Open Full Ancestor Map" %}</a>
+            </summary>
+            <div class="th-lifepath-body">
+                <div class="th-minimap-canvas" data-th-minimap="person-lifepath-data" aria-label="{% trans "Geographic life path map" %}"></div>
+                <ol class="th-lifepath-stops">
+                    {% for stop in lifepath_data.stops %}
+                        <li>
+                            <span class="th-lifepath-badge">{{ stop.step }}</span>
+                            <strong>{{ stop.event_label }}</strong>
+                            {% if stop.date_text %}<span class="text-muted">({{ stop.date_text }})</span>{% endif %}
+                            &mdash; <a href="{{ stop.location_url }}">{{ stop.short_name }}</a>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </details>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+<!-- EVENTS -->
+    <div id="events-col" class="col-lg-9">
+        <div class="add-edit-wrap">
+            <h2>{% trans "Events" %}</h2>
+            {% if can_edit %}
+                <a class="add-edit-link" href="{% url 'trees:event.add_select_for_person' tree.slug person.id %}">+ {% trans "Add Event" %}</a>
+            {% endif %}
+        </div>
+        <div class="event-tab">
+            {% for event in events %}
+                <div class="event-cell-tl">
+                    <div class="event-tl-date">{% if event.date.year %}<a href="{% url 'trees:year.detail' tree.slug event.date.year %}">{{event.date.year}}</a>{% endif %}</div>
+                    <div class="event-tl-age">{% if 0 == forloop.counter0 %}(Age){% else %}{% age_on_date birth.date event.date %}{% endif %}</div>
+                </div>
+                {% if event.is_relative_event %}
+                    <div class="event-cell-body rel-fact">
+                        <div class="event-body">
+                            <div class="event-desc">{{event.explain}} {% gender_mini event.person %} <a href="{{event.person.get_absolute_url}}"><b>{{event.person.name}}</b></a> ({{event.person.year_range}})</div>
+                            <div class="event-date-place">{{event.date_text|fmtQ}} • <a href="{% url 'trees:location.detail' tree.slug event.location %}">{{event.location|fmtNull}}</a></div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="event-cell-body">
+                        <div class="event-body">
+                            <div class="event-title">
+                                <span class="event-title-main">
+                                    <b>{{event.event_type.name}}</b>
+                                    {% if event.is_alternate %} <i>(Alternate)</i>{% endif %}
+                                </span>
+                                {% if can_edit %}
+                                    <span class="th-inline-actions">
+                                        <a class="th-micro-btn" href="{{event.get_change_url}}">{% trans "Edit" %}</a>
+                                        <a class="th-micro-btn" href="{% url 'trees:event_citation.add' tree.slug event.id %}">+ {% trans "Cite" %}</a>
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <div class="event-date-place">{{event.date_text|fmtQ}} • <a href="{% url 'trees:location.detail' tree.slug event.location %}">{{event.location|fmtNull}}</a></div>
+                            {% if event.is_marriage and event.spouse %}
+                                <div class="event-desc">
+                                    {% gender_mini event.spouse %}
+                                    <a href="{{event.spouse.get_absolute_url}}"><b>{{event.spouse.name}}</b></a> ({{event.spouse.year_range}})
+                                </div>
+                            {% endif %}
+                            <div class="event-desc">
+                                {{event.description|fmtNull}}
+                            </div>
+                            {% for link in event.event_citations %}
+                                {% include 'trees/event_cite.html' with citation=link.citation link=link %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}    
+        </div> <!-- event-tab -->
+
+        {% if person_citations or can_edit %}
+            <div class="add-edit-wrap">
+                <h3>{% trans "Document Citations" %}</h3>
+                {% if can_edit %}
+                    <a class="add-edit-link" href="{% url 'trees:person_citation.add' tree.slug person.id %}">+ {% trans "Add Citation" %}</a>
+                {% endif %}
+            </div>
+            {% if person_citations %}
+                <table class="table">
+                    {% for link in person_citations %}
+                        {% cycle 'o' '' as rowclass silent %}
+                        <tr class="{{rowclass}}">
+                            <td>
+                                <a href="{{link.citation.source.get_absolute_url}}"><i>{{link.citation.display_title}}</i></a>
+                                [<a href="{{link.citation.get_absolute_url}}">{% trans "Permalink" %}</a>]
+                                — <b>{{link.citation_role.name}}</b>
+                                {% if link.page_locator %}<small class="gray">({{link.page_locator}})</small>{% endif %}
+                                <small class="gray">({{link.evidence_type.name}}, {{link.confidence.name}})</small>
+                            </td>
+                            {% if can_edit %}
+                                <td class="text-end text-nowrap th-col-num">
+                                    <span class="th-inline-actions">
+                                        <a class="th-micro-btn" href="{{link.get_change_url}}">{% trans "Edit" %}</a>
+                                        <a class="th-micro-btn th-micro-btn-danger" href="{{link.get_delete_url}}">{% trans "Unlink" %}</a>
+                                    </span>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </table>
+            {% endif %}
+        {% endif %}
+
+        {% if related_pages %}
+            <div class="mt-4">
+                <h3>{% trans "Stories & Pages" %}</h3>
+                <ul class="list-group">
+                    {% for rp in related_pages %}
+                        <li class="list-group-item">
+                            <a href="{{rp.get_absolute_url}}"><b>{{rp.title}}</b></a>
+                            {% if rp.summary %}<div class="small text-muted">{{rp.summary}}</div>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    </div> <!-- events-col -->
+
+<!-- FAMILY -->
+    <div id="family-col" class="col-lg-3">
+        <div class="add-edit-wrap">
+            <h2>{% trans "Family" %}</h2>
+            
+            {% if can_edit %}
+                <a id="add-family-link" class="add-edit-link th-action-menu-trigger" href="" aria-haspopup="menu">+ {% trans "Add" %}</a>
+            {% endif %}
+            
+            <div id="add-family-pop" class="add-edit-pop" role="menu">
+                <ul>
+                    <li><a class="add-edit-pop-link" href="{% url 'trees:family.add_via_add_spouse' tree.slug person.id %}">{% trans "Add Spouse" %}</a></li>
+                    <li><a class="add-edit-pop-link" href="{% url 'trees:family.add_via_add_son' tree.slug person.id %}">{% trans "Add Son" %}</a></li>
+                    <li><a class="add-edit-pop-link" href="{% url 'trees:family.add_via_add_daughter' tree.slug person.id %}">{% trans "Add Daughter" %}</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- PARENTS -->
+        <div class="add-edit-wrap add-edit-sub">
+            <h4>{% trans "Parents" %}</h4>
+            {% if can_edit and parent_family %}
+                <a class="add-edit-link th-action-subtle" href="{% url 'trees:family.change' tree.slug parent_family.id person.id %}">{% trans "Edit" %}</a>
+            {% endif %}
+        </div>
+        <table class="fam-tab">
+            <tr>
+                <td>
+                    <div class="rel-body">
+                        <table>
+                            <tr>
+                                <td rowspan="2">
+                                    {% if parent_family.father %}
+                                        {% gender_small parent_family.father %}
+                                    {% else %}
+                                        {% male_small %}
+                                    {% endif %}
+                                </td>
+                                <td class="rel-title"><b><a href="{{parent_family.father.get_absolute_url}}">{{parent_family.father.name}}</a></b></td>
+                            </tr>
+                            <tr>
+                                <td class="rel-desc">{{parent_family.father.year_range}}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <div class="rel-body">
+                        <table>
+                            <tr>
+                                <td rowspan="2">
+                                    {% if parent_family.mother %}
+                                        {% gender_small parent_family.mother %}
+                                    {% else %}
+                                        {% female_small %}
+                                    {% endif %}
+                                </td>
+                                <td class="rel-title"><b><a href="{{parent_family.mother.get_absolute_url}}">{{parent_family.mother.name}}</a></b></td>
+                            </tr>
+                            <tr>
+                                <td class="rel-desc">{{parent_family.mother.year_range}}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        
+        {% if full_siblings or half_siblings %}
+            <h4>
+                <a
+                    id="siblings-toggle"
+                    class="th-siblings-toggle"
+                    href="{{person.get_absolute_url}}?sibs={{siblings_visibility}}"
+                    data-siblings-toggle="1"
+                    aria-controls="all-siblings"
+                    aria-expanded="{% if siblings_visibility %}true{% else %}false{% endif %}"
+                >{% trans "Siblings" %} <span class="th-siblings-arrow {% if siblings_visibility %}arrow-down{% else %}arrow-up{% endif %}" aria-hidden="true"></span></a>
+            </h4>
+            
+            <div id="all-siblings"{% if not siblings_visibility %} hidden{% endif %}>
+                <!-- FULL-SIBLINGS -->
+                {% if full_siblings %}
+                    <table class="fam-tab">
+                        {% for sib in full_siblings %}
+                            <tr>
+                                <td class="fam-child-cell">
+                                    <div class="rel-body">
+                                        <table>
+                                            <tr>
+                                                <td rowspan="2">{% gender_small sib %}</td>
+                                                <td class="rel-title"><b><a href="{{sib.get_absolute_url}}">{{sib.name}}</a></b></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="rel-desc">{{sib.year_range}}</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </table>
+                {% endif %}
+
+                <!-- HALF-SIBLINGS -->
+                {% if half_siblings %}
+                    <h4>Half-Siblings</h4>
+                    <table class="fam-tab">
+                        {% for sib in half_siblings %}
+                            <tr>
+                                <td class="fam-child-cell">
+                                    <div class="rel-body">
+                                        <table>
+                                            <tr>
+                                                <td rowspan="2">{% gender_small sib %}</td>
+                                                <td class="rel-title"><b><a href="{{sib.get_absolute_url}}">{{sib.name}}</a></b></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="rel-desc">{{sib.year_range}}</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </table>
+                {% endif %}
+            </div> <!-- all-siblings -->
+        {% endif %}
+
+        <!-- SPOUSE AND Children -->
+        {% for family in child_families %}
+            <h4>Spouse{% if family.children %} &amp; Children{% endif %}{% if debug and 0 %}{{family.sort_date}}{% endif %}</h4>
+            <table class="fam-tab">
+                <tr>
+                    <td class="fam-spouse-cell">
+                        <div class="rel-body">
+                            <table>
+                                <tr>
+                                    <td rowspan="2" class="align-top">{% gender_small family.spouse %}</td>
+                                    <td class="rel-title"><b><a href="{{family.spouse.get_absolute_url}}">{{family.spouse.name}}</a></b></td>
+                                </tr>
+                                <tr>
+                                    <td class="rel-desc">{{family.spouse.year_range}}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+                {% for child in family.children %}
+                    <tr>
+                        <td class="fam-child-cell">
+                            <div class="rel-body">
+                                <table>
+                                    <tr>
+                                        <td rowspan="2">{% gender_small child %}</td>
+                                        <td class="rel-title"><b><a href="{{child.get_absolute_url}}">{{child.name}}</a></b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="rel-desc">{{child.year_range}}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% endfor %}
+    </div>
+</div> <!-- row -->
+
+{% endblock %}

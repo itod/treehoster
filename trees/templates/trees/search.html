@@ -1,0 +1,33 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Search" %} | {{website.title|default:"Tree Hoster"}}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Search" %}</h1>
+        <p class="viz-page-subtitle">{% trans "Choose a family tree to search people, citations, transcriptions, places, and stories." %}</p>
+    </div>
+</div>
+
+{% if trees %}
+    <div class="th-search-results-list">
+        {% for t in trees %}
+            <article class="th-search-card">
+                <div class="th-search-card-head">
+                    <a class="th-search-card-title" href="{% url 'trees:tree.search' t.slug %}{% if query %}?q={{query|urlencode}}{% endif %}">{{t.name}}</a>
+                </div>
+                <form method="get" action="{% url 'trees:tree.search' t.slug %}" class="th-inline-search-form mt-2">
+                    <input type="search" name="q" value="{{query}}" class="form-control form-control-sm" placeholder="{% trans 'Search this tree…' %}" aria-label="{% trans 'Search this tree' %}"/>
+                    <button type="submit" class="btn btn-primary btn-sm">{% trans "Search" %}</button>
+                </form>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="viz-section">
+        <p class="mb-0 text-muted">{% trans "No searchable family trees are currently available." %}</p>
+    </div>
+{% endif %}
+{% endblock %}

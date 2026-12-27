@@ -1,0 +1,101 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Origin Flow" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-origin-flow{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}" defer></script>
+<script type="text/javascript" src="{% static 'trees/origin_flow.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+{% if origin_flow_data %}
+{{ origin_flow_data|json_script:"origin-flow-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Generational Origin Flow" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            &middot;
+            {% if origin_flow_data.focus.url %}
+                <a href="{{ origin_flow_data.focus.url }}">{{ origin_flow_data.focus.name }}</a>
+            {% else %}
+                {{ origin_flow_data.focus.name }}
+            {% endif %}
+            {% if not origin_flow_data.is_root_person and origin_flow_data.root_viz_url %}
+                &middot; <a href="{{ origin_flow_data.root_viz_url }}">{% trans "Reset to Root" %}</a>
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        {% if origin_flow_data.focus.fan_url %}
+            <a href="{{ origin_flow_data.focus.fan_url }}" class="btn btn-secondary btn-sm">{% trans "Open in Fan Chart" %}</a>
+        {% endif %}
+        <a href="{{ tree.get_migrations_url }}" class="btn btn-secondary btn-sm">{% trans "Village Network" %}</a>
+    </div>
+</div>
+
+<div class="viz-controls-bar">
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Flow By" %}</span>
+        <select id="of-dim-select" class="form-select form-select-sm">
+            <option value="village">{% trans "Town / Village" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Depth" %}</span>
+        <select id="of-gen-select" class="form-select form-select-sm"></select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Scale" %}</span>
+        <select id="of-weight-select" class="form-select form-select-sm">
+            <option value="share">{% trans "By Ancestry Share" %}</option>
+            <option value="count">{% trans "By Person Count" %}</option>
+        </select>
+    </label>
+
+    <label id="of-topn-wrap" class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Towns" %}</span>
+        <select id="of-topn-select" class="form-select form-select-sm">
+            <option value="6">{% trans "Top 6" %}</option>
+            <option value="10" selected>{% trans "Top 10" %}</option>
+            <option value="15">{% trans "Top 15" %}</option>
+        </select>
+    </label>
+
+    <div class="viz-ctrl-zoom">
+        <button type="button" id="of-shuffle-btn" class="btn btn-secondary btn-sm" title="{% trans "Randomize colors" %}">&#8635; {% trans "Colors" %}</button>
+        <button type="button" id="of-export-btn" class="btn btn-secondary btn-sm" title="{% trans "Download PNG" %}">{% trans "PNG" %}</button>
+    </div>
+</div>
+
+<section class="viz-section">
+    <p class="text-muted small mt-0 mb-2">
+        {% trans "Ribbons trace how origins flow from older generations on the left into the root person on the right. Click any bar or ribbon to inspect the ancestors in that flow." %}
+    </p>
+    <div id="of-svg-host" class="viz-sankey-host"></div>
+    <div id="of-legend" class="viz-comp-legend"></div>
+</section>
+
+<section id="of-detail-panel" class="viz-section" hidden>
+    <div class="viz-section-head">
+        <h2 id="of-detail-title"></h2>
+        <button type="button" id="of-detail-close" class="btn btn-secondary btn-sm">{% trans "Close" %}</button>
+    </div>
+    <ul id="of-detail-list" class="viz-detail-list"></ul>
+</section>
+
+<div id="of-tooltip" class="viz-fixed-tooltip" hidden></div>
+
+{% else %}
+<div class="container my-4">
+    <h2>{% trans "Generational Origin Flow" %}: {{ tree.name }}</h2>
+    <p>{% trans "This tree does not have a Root Person or Me Person set yet." %}</p>
+    <p><a href="{{ tree.get_absolute_url }}" class="btn btn-secondary">{% trans "Back to Tree" %}</a></p>
+</div>
+{% endif %}
+{% endblock %}

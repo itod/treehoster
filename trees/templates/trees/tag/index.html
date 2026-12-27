@@ -1,0 +1,100 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Tags" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tag-index{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Tags" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{tree.get_absolute_url}}">{{tree.name}}</a>
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{tree.get_fan_url}}" class="btn btn-secondary btn-sm">{% trans "Fan Chart" %}</a>
+    </div>
+</div>
+
+{% for group in tag_groups %}
+    <section class="th-cite-card mb-4">
+        <div class="th-cite-card-head">
+            <h2>
+                {{group.name}}
+                {% if group.prefix %}
+                    <small class="text-muted"><code>{{group.prefix}}::*</code></small>
+                {% endif %}
+                {% if group.is_exclusive %}
+                    <span class="th-cite-meta-pill">{% trans "Exclusive" %}</span>
+                {% endif %}
+            </h2>
+            {% if group.is_exclusive %}
+                <a href="{{group.get_fan_url}}" class="btn btn-sm btn-outline-primary">{% trans "View on Fan Chart" %}</a>
+            {% endif %}
+        </div>
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th class="th-col-num text-end">#</th>
+                        <th>{% trans "Label" %}</th>
+                        <th>{% trans "Tag" %}</th>
+                        <th class="text-end">{% trans "Members" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tag in group.tags %}
+                        {% cycle 'o' '' as grprow silent %}
+                        <tr class="{{grprow}}">
+                            <td class="th-col-num text-end text-muted small">{{forloop.counter}}.</td>
+                            <td><a href="{{tag.get_absolute_url}}"><strong>{{tag.display_label}}</strong></a></td>
+                            <td><a href="{{tag.get_absolute_url}}"><code>{{tag.name}}</code></a></td>
+                            <td class="text-end text-nowrap">{{tag.member_count}}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-muted">{% trans "No tags in this group yet." %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endfor %}
+
+{% if ungrouped_tags or not tag_groups %}
+    <section class="th-cite-card">
+        <div class="th-cite-card-head">
+            <h2>{% if tag_groups %}{% trans "Other Tags" %}{% else %}{% trans "All Tags" %}{% endif %}</h2>
+        </div>
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th class="th-col-num text-end">#</th>
+                        <th>{% trans "Name" %}</th>
+                        <th class="text-end">{% trans "Members" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tag in ungrouped_tags %}
+                        {% cycle 'o' '' as rowclass silent %}
+                        <tr class="{{rowclass}}">
+                            <td class="th-col-num text-end text-muted small">{{forloop.counter}}.</td>
+                            <td><a href="{{tag.get_absolute_url}}"><strong>{{tag.display_label}}</strong></a></td>
+                            <td class="text-end text-nowrap">{{tag.member_count}}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-muted">{% trans "No tags found." %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+
+{% endblock %}

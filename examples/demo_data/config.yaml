@@ -1,0 +1,36 @@
+# Shared TreeHoster data configuration for the fictional Aldridge-Vogel demo tree.
+# Demonstrates zero-code YAML configuration for citations, geocoding cache,
+# Land of Birth (`lob::*`) region rules, and Origin of Surname (`sur::*`) overrides.
+
+citations_dir: citations
+place_cache: place_coords.json
+
+geo_region_rules:
+  Germany:
+    - heidelberg
+    - freiburg
+    - baden
+  France:
+    - strasbourg
+    - colmar
+    - alsace
+  England:
+    - york
+    - yorkshire
+    - liverpool
+    - lancashire
+
+surname_origin_overrides:
+  Aldridge: eng
+  Holloway: eng
+  Whitmore: eng
+  Croft: eng
+  Fletcher: eng
+  Mercer: eng
+  Foster: eng
+  Vogel: ger
+  Brenner: ger
+  Lindner: ger
+  Weber: ger
+  Hoffmann: ger
+  Klein: ger

@@ -1,0 +1,76 @@
+{% extends 'trees/base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Location" %}: {{location_name}}{% endblock %}
+{% block body-id %}location-detail{% endblock %}
+
+{% block head %}
+{% if location_map_data %}
+<link rel="stylesheet" href="{% static 'trees/vendor/leaflet/leaflet.css' %}"/>
+<script type="text/javascript" src="{% static 'trees/vendor/leaflet/leaflet.js' %}" defer></script>
+<script type="text/javascript" src="{% static 'trees/historical_overlays.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/offline_world.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/mini_map.js' %}?v=4" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{{ location_name }}</h1>
+        <p class="viz-page-subtitle">
+            {{ events|length }} {% if events|length == 1 %}{% trans "event" %}{% else %}{% trans "events" %}{% endif %}
+            {% if place and place.has_coords %}
+                &middot; {{ place.latitude|floatformat:4 }}, {{ place.longitude|floatformat:4 }}
+                ({{ place.get_precision_display }})
+                {% if place.gov_id %}
+                    &middot; <a href="https://gov.genealogy.net/item/show/{{ place.gov_id|urlencode }}" target="_blank" rel="noopener">GOV {{ place.gov_id }}</a>
+                {% endif %}
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        {% if place and place.has_coords %}
+            <a href="{{ place.get_map_url }}" class="btn btn-primary btn-sm">{% trans "View on Ancestor Map" %}</a>
+        {% endif %}
+        <a href="{{ tree.get_places_url }}" class="btn btn-secondary btn-sm">{% trans "All Places" %}</a>
+        {% if place and can_edit %}
+            <a href="{{ place.get_change_url }}" class="btn btn-secondary btn-sm">{% trans "Edit Coordinates" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if location_map_data %}
+    {{ location_map_data|json_script:"location-locator-data" }}
+    <div class="th-location-map-grid">
+        <section class="viz-section th-location-map-panel">
+            <div class="th-minimap-canvas th-location-canvas" data-th-minimap="location-locator-data" aria-label="{% trans "Location map" %}"></div>
+        </section>
+
+        <aside class="viz-section th-nearby-panel">
+            <h2 class="h5 mt-0 mb-2">{% trans "Nearby Places in This Tree" %}</h2>
+            {% if nearby_places %}
+                <ul class="th-nearby-list">
+                    {% for nb in nearby_places %}
+                        <li>
+                            <a href="{{ nb.location_url }}"><strong>{{ nb.short_name }}</strong></a>
+                            <span class="th-nearby-meta">{{ nb.distance_km }} km ({{ nb.distance_mi }} mi) &middot; {{ nb.event_count }} {% trans "events" %}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="small text-muted mb-0">{% trans "No other mapped places within 35 km in this tree." %}</p>
+            {% endif %}
+        </aside>
+    </div>
+{% endif %}
+
+<div class="row">
+<!-- EVENTS -->
+    <div id="events-col" class="col-lg-12">
+        {% include 'trees/event_list.html' %}
+    </div> <!-- events-col -->
+</div> <!-- row -->
+
+{% endblock %}

@@ -1,0 +1,27 @@
+services:
+  treehoster:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Out-of-the-box demo mode (replace with your own mounted data repo below)
+      TREEHOSTER_DATA_DIR: /app/examples/demo_data
+      TREEHOSTER_DEPLOYMENT: demo
+      TREEHOSTER_AUTO_BUILD: "1"
+      DJANGO_DEBUG: "0"
+      PRODUCTION: "0"
+      ON_SERVER: "0"
+      USE_WHITENOISE: "1"
+      ALLOWED_HOSTS: "localhost,127.0.0.1"
+      # For public production hosting behind a TLS reverse proxy, set:
+      # PRODUCTION: "1"
+      # DOMAIN_NAME: "family.example.com"
+      # DJANGO_SECRET_KEY: "replace-with-a-strong-random-key"
+    volumes:
+      - treehoster_builds:/app/.deployments
+      # To host your own family tree repository, mount it read-only and update
+      # TREEHOSTER_DATA_DIR + TREEHOSTER_DEPLOYMENT above:
+      # - ./my_family_data:/data:ro
+
+volumes:
+  treehoster_builds:

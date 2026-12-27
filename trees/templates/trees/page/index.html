@@ -1,0 +1,56 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Stories & Pages" %}{% if website %} | {{website.title}}{% endif %}{% endblock %}
+
+{% block content %}
+
+<div class="row mb-3">
+    <div class="col d-flex justify-content-between align-items-center">
+        <h2>{% trans "Stories & Pages" %}</h2>
+        {% if can_manage_site %}
+            <a href="{% url 'trees:page.add' %}" class="btn btn-success btn-sm">{% trans "Add Page" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col">
+        {% if pages %}
+            <div class="list-group">
+                {% for p in pages %}
+                    <div class="list-group-item d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="mb-1">
+                                <a href="{{p.get_absolute_url}}">{{p.title}}</a>
+                                {% if p.visibility == 1 %}
+                                    <span class="badge bg-secondary ms-1">{% trans "Private" %}</span>
+                                {% elif p.visibility == 2 %}
+                                    <span class="badge bg-info text-dark ms-1">{% trans "Unlisted" %}</span>
+                                {% endif %}
+                            </h5>
+                            {% if p.pub_date %}
+                                <div class="small text-muted mb-1">{{p.pub_date|date:"F j, Y"}}</div>
+                            {% endif %}
+                            {% if p.rendered_preview_html %}
+                                <div class="page-preview-body text-muted mb-1">{{p.rendered_preview_html|safe}}</div>
+                            {% elif p.summary %}
+                                <p class="mb-1 text-muted">{{p.summary}}</p>
+                            {% endif %}
+                        </div>
+                        {% if can_manage_site %}
+                            <div class="text-nowrap ms-3">
+                                <a href="{{p.get_change_url}}" class="btn btn-sm btn-outline-primary">{% trans "Edit" %}</a>
+                                <a href="{{p.get_delete_url}}" class="btn btn-sm btn-outline-danger">{% trans "Delete" %}</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted">{% trans "No stories or pages have been published yet." %}</p>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

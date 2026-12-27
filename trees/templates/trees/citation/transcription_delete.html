@@ -1,0 +1,22 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Delete Transcription" %}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Delete Transcription" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>{% trans "Really delete Transcription" %} (<strong>{{transcription.language.name}} &mdash; {{transcription.transcription_type.name}}</strong>)?</p>
+    <form method="post" action="" class="th-form-actions">
+        {% csrf_token %}
+        {{form}}
+        <button type="submit" name="submit" class="btn btn-danger">{% trans "Delete Transcription" %}</button>
+        <a href="{{citation.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+{% endblock %}

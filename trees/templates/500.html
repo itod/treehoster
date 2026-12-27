@@ -1,0 +1,28 @@
+<!DOCTYPE html>{% load static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="robots" content="noindex, nofollow"/>
+    <script type="text/javascript" src="{% static 'trees/script.js' %}?v=5"></script>
+    <link rel="stylesheet" href="{% static 'trees/style.css' %}?v=31" type="text/css"/>
+    <link rel="icon" type="image/png" href="{% static 'trees/i/icon_16@2x.png' %}"/>
+    <title>Server Error</title>
+</head>
+<body id="error-500">
+<div id="inhalt">
+    <main role="main" class="container my-4">
+        <section class="th-error-card" aria-labelledby="error-heading">
+            <p class="th-error-code">500</p>
+            <h1 id="error-heading" class="th-error-title">Something Went Wrong</h1>
+            <p class="th-error-message">
+                An unexpected error occurred while loading this page. Please try again in a moment.
+            </p>
+            <div class="th-error-actions">
+                <a href="/" class="btn btn-primary">Return Home</a>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

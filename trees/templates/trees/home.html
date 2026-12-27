@@ -1,0 +1,126 @@
+{% extends 'trees/base.html' %}
+{% load static i18n humanize trees_extras %}
+
+{% block title %}{% if page %}{{page.title}}{% if website %} | {{website.title}}{% endif %}{% else %}{{website.title|default:"Tree Hoster"}}{% endif %}{% endblock %}
+{% block head %}
+{% if has_stripes_embed %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/stripes.js' %}?v=2" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% if page %}
+    {% if can_manage_site %}
+        <div class="row mb-2">
+            <div class="col text-end">
+                <a href="{{page.get_change_url}}" class="btn btn-sm btn-outline-primary">{% trans "Edit Home Page" %}</a>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col page-content">
+            {{rendered_body_html|safe}}
+        </div>
+    </div>
+{% else %}
+    <div class="row mb-4">
+        <div class="col d-flex justify-content-between align-items-start">
+            <div>
+                <h1>{{website.title|default:"Tree Hoster"}}</h1>
+                {% if website.subtitle %}
+                    <p class="lead text-muted">{{website.subtitle}}</p>
+                {% endif %}
+            </div>
+            {% if can_manage_site %}
+                <a href="{% url 'trees:site.settings' %}" class="btn btn-sm btn-outline-secondary">{% trans "Configure Site" %}</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if home_trees|length > 1 %}
+        <section aria-label="{% trans 'Family Trees' %}">
+            <div class="th-home-trees-grid">
+                {% for t in home_trees %}
+                    <article class="th-home-tree-card">
+                        <div>
+                            <div class="th-home-tree-card-head">
+                                <h2 class="th-home-tree-card-title">
+                                    <a href="{{t.get_absolute_url}}">{{t.name}}</a>
+                                </h2>
+                                <span class="th-cite-meta-pill">{{t.visibility_label}}</span>
+                            </div>
+                            {% if t.root_person %}
+                                <p class="small text-muted mb-2 mt-1">
+                                    {% trans "Root" %}: {{t.root_person.name}}
+                                    {% if t.root_person.year_range and t.root_person.year_range != '?-?' %}({{t.root_person.year_range}}){% endif %}
+                                </p>
+                            {% endif %}
+                            <div class="th-home-tree-stats">
+                                <span><strong>{{t.people_count}}</strong> {% trans "people" %}</span>
+                                <span><strong>{{t.places_count}}</strong> {% trans "places" %}</span>
+                                <span><strong>{{t.citations_count}}</strong> {% trans "citations" %}</span>
+                            </div>
+                        </div>
+                        <div class="th-home-tree-links">
+                            <a href="{{t.get_absolute_url}}" class="btn btn-primary btn-sm">{% trans "Explore" %}</a>
+                            <a href="{{t.get_fan_url}}" class="btn btn-outline-primary btn-sm">{% trans "Fan Chart" %}</a>
+                            <a href="{{t.get_descendants_url}}" class="btn btn-outline-secondary btn-sm">{% trans "Descendants" %}</a>
+                            <a href="{{t.get_map_url}}" class="btn btn-outline-secondary btn-sm">{% trans "Map" %}</a>
+                            <a href="{% url 'trees:tree.search' t.slug %}" class="btn btn-outline-secondary btn-sm">{% trans "Search" %}</a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% elif primary_tree %}
+        <div class="row mb-4">
+            <div class="col">
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{primary_tree.get_absolute_url}}" class="btn btn-primary">{% trans "Explore Tree" %}</a>
+                    <a href="{{primary_tree.get_fan_url}}" class="btn btn-outline-primary">{% trans "Fan Chart" %}</a>
+                    <a href="{% url 'trees:place.index' primary_tree.slug %}" class="btn btn-outline-secondary">{% trans "Places" %}</a>
+                    <a href="{% url 'trees:tag.index' primary_tree.slug %}" class="btn btn-outline-secondary">{% trans "Tags" %}</a>
+                    <a href="{% url 'trees:source.index' primary_tree.slug %}" class="btn btn-outline-secondary">{% trans "Sources" %}</a>
+                    <a href="{% url 'trees:citation.index' primary_tree.slug %}" class="btn btn-outline-secondary">{% trans "Citations" %}</a>
+                </div>
+            </div>
+        </div>
+    {% elif public_trees %}
+        <div class="row mb-4">
+            <div class="col">
+                <h3>{% trans "Family Trees" %}</h3>
+                <ul class="list-group">
+                    {% for t in public_trees %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a href="{{t.get_absolute_url}}">{{t.name}}</a>
+                            <span>
+                                <a href="{{t.get_fan_url}}" class="btn btn-sm btn-outline-primary">{% trans "Fan Chart" %}</a>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if recent_pages %}
+        <div class="row">
+            <div class="col">
+                <h3>{% trans "Stories & Pages" %}</h3>
+                <div class="list-group">
+                    {% for p in recent_pages %}
+                        <a href="{{p.get_absolute_url}}" class="list-group-item list-group-item-action">
+                            <div class="fw-bold">{{p.title}}</div>
+                            {% if p.summary %}<small class="text-muted">{{p.summary}}</small>{% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endif %}
+
+{% endblock %}

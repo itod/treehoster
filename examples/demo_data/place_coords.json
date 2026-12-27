@@ -1,0 +1,65 @@
+{
+  "colmar, alsace, france": {
+    "lat": 48.0794,
+    "lng": 7.3585,
+    "country": "France",
+    "region": "Alsace",
+    "source": "demo"
+  },
+  "columbus, franklin, ohio, usa": {
+    "lat": 39.9612,
+    "lng": -82.9988,
+    "country": "United States",
+    "region": "Ohio",
+    "source": "demo"
+  },
+  "freiburg, baden, germany": {
+    "lat": 47.999,
+    "lng": 7.8421,
+    "country": "Germany",
+    "region": "Baden",
+    "source": "demo"
+  },
+  "heidelberg, baden, germany": {
+    "lat": 49.3988,
+    "lng": 8.6724,
+    "country": "Germany",
+    "region": "Baden",
+    "source": "demo"
+  },
+  "lancaster, lancaster, pennsylvania, usa": {
+    "lat": 40.0379,
+    "lng": -76.3055,
+    "country": "United States",
+    "region": "Pennsylvania",
+    "source": "demo"
+  },
+  "liverpool, lancashire, england": {
+    "lat": 53.4084,
+    "lng": -2.9916,
+    "country": "England",
+    "region": "Lancashire",
+    "source": "demo"
+  },
+  "new york, new york, usa": {
+    "lat": 40.7128,
+    "lng": -74.006,
+    "country": "United States",
+    "region": "New York",
+    "source": "demo"
+  },
+  "strasbourg, alsace, france": {
+    "lat": 48.5734,
+    "lng": 7.7521,
+    "country": "France",
+    "region": "Alsace",
+    "source": "demo"
+  },
+  "york, yorkshire, england": {
+    "lat": 53.9591,
+    "lng": -1.0815,
+    "country": "England",
+    "region": "Yorkshire",
+    "source": "demo"
+  }
+}

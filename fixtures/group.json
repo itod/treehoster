@@ -1,0 +1,37 @@
+[
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "All Users",
+    "permissions": []
+  }
+},
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "Moderators",
+    "permissions": []
+  }
+},
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "Administrators",
+    "permissions": []
+  }
+},
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "Superusers",
+    "permissions": []
+  }
+},
+{
+  "model": "auth.group",
+  "fields": {
+    "name": "Beta Testers",
+    "permissions": []
+  }
+}
+]

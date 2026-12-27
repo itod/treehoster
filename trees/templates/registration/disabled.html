@@ -1,0 +1,20 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Login Disabled" %}{% endblock %}
+{% block body-id %}login-disabled{% endblock %}
+
+{% block content %}
+<div class="th-auth-wrap">
+    <section class="th-auth-card" aria-labelledby="auth-disabled-title">
+        <header class="th-auth-header">
+            <h1 id="auth-disabled-title" class="th-auth-title">{% trans "Login Disabled" %}</h1>
+            <p class="th-auth-subtitle">{% trans "User login is disabled on this site." %}</p>
+        </header>
+
+        <div class="th-auth-actions">
+            <a href="{% url 'trees:home' %}" class="btn btn-secondary">{% trans "Return Home" %}</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

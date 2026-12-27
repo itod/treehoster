@@ -1,0 +1,39 @@
+<record>
+  <source>
+    <title>Heidelberg, Evangelische Kirche, Begräbnisse 1880-1900</title>
+    <page>87</page>
+    <slide>45</slide>
+    <date>31 Jan 1890</date>
+    <notes>Sample fictional parish burial entry included with the TreeHoster demo dataset.</notes>
+  </source>
+  <bodies>
+    <body lang="de">
+      <table>
+        <tr>
+          <th>Nr.</th>
+          <th>Verstorbener</th>
+          <th>Tod &amp; Begräbnis</th>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td><strong>Johann Georg Vogel</strong>, Schreinermeister zu Heidelberg, Ehemann der Anna Maria geb. Lindner, alt 71 Jahre, 10 Monate.</td>
+          <td>Gest. 28. Januar<br/>Begr. 31. Januar 1890</td>
+        </tr>
+      </table>
+    </body>
+    <body lang="en">
+      <table>
+        <tr>
+          <th>No.</th>
+          <th>Deceased</th>
+          <th>Death &amp; Burial</th>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td><strong>Johann Georg Vogel</strong>, master carpenter of Heidelberg, husband of Anna Maria née Lindner, aged 71 years, 10 months.</td>
+          <td>Died 28 January<br/>Buried 31 January 1890</td>
+        </tr>
+      </table>
+    </body>
+  </bodies>
+</record>

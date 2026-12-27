@@ -1,0 +1,68 @@
+{% load i18n %}
+
+<div class="event-cite" id="cite-{{citation.id}}">
+    <div class="event-cite-header">
+        <div class="event-cite-header-title">
+            {% trans "Citation" %}:
+            <a href="{{citation.source.get_absolute_url}}"><i>{{citation.display_title}}</i></a>
+            {% if citation.locator %}
+                <span class="gray">({{citation.locator}})</span>
+            {% endif %}
+            [<a href="{{citation.get_absolute_url}}">{% trans "Permalink" %}</a>]
+            {% if can_edit and link %}
+                <span class="th-inline-actions">
+                    <a class="th-micro-btn" href="{{link.get_change_url}}">{% trans "Edit Link" %}</a>
+                    <a class="th-micro-btn th-micro-btn-danger" href="{{link.get_delete_url}}">{% trans "Unlink" %}</a>
+                </span>
+            {% endif %}
+        </div>
+        {% if citation.transcriptions %}
+            <div class="event-cite-lang-pills" role="tablist" aria-label="{% trans 'Transcription Language' %}">
+                {% for t in citation.transcriptions %}
+                    <button
+                        type="button"
+                        class="cite-lang-btn{% if forloop.first %} active{% endif %}"
+                        data-transcription-id="{{t.id}}"
+                        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                        title="{{t.language.name}} ({{t.transcription_type.name}})"
+                    >{{t.language.short_name}}</button>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    {% if link and link.excerpt %}
+        <div class="event-cite-excerpt">
+            <small><i>{{link.excerpt}}</i></small>
+        </div>
+    {% endif %}
+
+    {% if citation.transcriptions %}
+        <div class="event-cite-body">
+            {% for t in citation.transcriptions %}
+                <div
+                    class="event-cite-transcription"
+                    data-transcription-id="{{t.id}}"
+                    {% if not forloop.first %}hidden{% endif %}
+                >
+                    {{t.body_html|safe}}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if citation.images %}
+        <div class="event-cite-images">
+            {% for img in citation.images %}
+                <div class="event-cite-img">
+                    <a href="{{img.image.url}}" target="_blank" rel="noopener" data-th-lightbox="1" data-th-lightbox-group="cite-{{citation.id}}" data-th-lightbox-cite-id="cite-{{citation.id}}" data-th-lightbox-caption="{{img.caption|default:img.original_filename|default:citation.display_title}}" title="{% trans 'Inspect scan in viewer' %}">
+                        <img src="{{img.image.url}}" class="img-fluid" loading="lazy" alt="{{img.caption|default:img.original_filename|default:citation.display_title}}"/>
+                    </a>
+                    {% if img.caption %}
+                        <div class="event-cite-img-caption"><small class="gray">{{img.caption}}</small></div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

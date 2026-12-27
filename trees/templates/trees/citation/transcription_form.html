@@ -1,0 +1,35 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% if is_add %}{% trans "Add Transcription" %}{% else %}{% trans "Edit Transcription" %}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">
+            {% if is_add %}{% trans "Add Transcription" %}{% else %}{% trans "Edit Transcription" %}{% endif %}
+        </h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-form-card">
+    <form method="post" action="">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{form.non_field_errors}}</div>
+        {% endif %}
+        <table class="table th-form-table">
+            <tbody>
+                {{form.as_table}}
+            </tbody>
+        </table>
+        <div class="th-form-actions">
+            <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+            <a href="{{citation.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+            {% if transcription %}
+                <a href="{{transcription.get_delete_url}}" role="button" class="btn btn-danger ms-auto">{% trans "Delete" %}</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

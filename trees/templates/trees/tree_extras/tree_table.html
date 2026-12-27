@@ -1,0 +1,66 @@
+{% load i18n trees_extras %}
+
+<table class="th-tree-table border-table border-table-{{tree_table.type}}">
+    <thead>
+        {% if tree_table.title %}
+            <tr class="th-tree-table-title-row">
+                <th colspan="{{tree_table.colspan}}" class="text-center">
+                    {{tree_table.title}}
+                </th>
+            </tr>
+        {% endif %}
+        <tr class="th-tree-table-gen-row">
+            {% for header in tree_table.headers %}
+                <th class="text-center" scope="col">
+                    <span class="th-tree-gen-label">{% trans "Gen" %} {{header.num_generations}}</span>
+                    <span class="th-tree-gen-slots">({{header.num_people}})</span>
+                </th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+    {% if tree_table.type == 'vert' %}
+        {% for row in tree_table.rows %}
+            <tr>
+                {% for mem in row.memberships %}
+                    <td class="text-center th-tree-cell {{mem.side}}-side {% if mem.person %}is-populated{% else %}is-empty{% endif %}" colspan="{{row.colspan}}">
+                        {% if mem.person %}
+                            <div class="th-tree-cell-inner">
+                                <span class="th-tree-cell-index">{{mem.index}}.</span>
+                                {% gender_mini mem.person %}
+                                <a class="th-tafel-person-link" href="{{mem.person.get_absolute_url}}">
+                                    {% if mem.person.given_name %}{{mem.person.given_name}}{% endif %}{% if mem.person.given_name and mem.person.family_name %} {% endif %}{% if mem.person.family_name %}<span class="th-tafel-surname">{{mem.person.family_name}}</span>{% endif %}{% if mem.person.suffix %}, {{mem.person.suffix}}{% endif %}{% if not mem.person.given_name and not mem.person.family_name %}{% trans "Unknown" %}{% endif %}
+                                </a>
+                                {% if mem.person.year_range and mem.person.year_range != '?-?' %}
+                                    <span class="th-tree-cell-years">({{mem.person.year_range}})</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    {% else %}
+        {% for row in tree_table.rows %}
+            <tr>
+                {% for mem in row.memberships %}
+                    <td class="th-tree-cell {{mem.side}}-side {% if mem.person %}is-populated{% else %}is-empty{% endif %}" rowspan="{{mem.rowspan}}"{% if mem.colspan and mem.colspan > 1 %} colspan="{{mem.colspan}}"{% endif %}>
+                        {% if mem.person %}
+                            <div class="th-tree-cell-inner">
+                                <span class="th-tree-cell-index">{{mem.index}}.</span>
+                                {% gender_mini mem.person %}
+                                <a class="th-tafel-person-link" href="{{mem.person.get_absolute_url}}">
+                                    {% if mem.person.given_name %}{{mem.person.given_name}}{% endif %}{% if mem.person.given_name and mem.person.family_name %} {% endif %}{% if mem.person.family_name %}<span class="th-tafel-surname">{{mem.person.family_name}}</span>{% endif %}{% if mem.person.suffix %}, {{mem.person.suffix}}{% endif %}{% if not mem.person.given_name and not mem.person.family_name %}{% trans "Unknown" %}{% endif %}
+                                </a>
+                                {% if mem.person.year_range and mem.person.year_range != '?-?' %}
+                                    <span class="th-tree-cell-years">({{mem.person.year_range}})</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    {% endif %}
+    </tbody>
+</table>

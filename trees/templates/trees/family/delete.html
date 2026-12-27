@@ -1,0 +1,24 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Delete Family" %}: {{family.name}}{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Delete Family" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>{% trans "Really delete Family" %}: <strong><a href="{{family.get_absolute_url}}">{{family.name}}</a></strong>?</p>
+    <form method="post" action="" class="th-form-actions">
+        {% csrf_token %}
+        {{form}}
+        <button type="submit" name="submit" class="btn btn-danger">{% trans "Delete Family" %}</button>
+        <a href="{{family.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+
+{% endblock %}

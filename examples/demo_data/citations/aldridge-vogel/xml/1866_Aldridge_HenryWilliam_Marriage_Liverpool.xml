@@ -1,0 +1,27 @@
+<record>
+  <source>
+    <title>Liverpool, St. Peter Parish Register, Marriages 1860-1870</title>
+    <page>118</page>
+    <slide>64</slide>
+    <date>20 Apr 1866</date>
+    <notes>Sample fictional parish marriage entry included with the TreeHoster demo dataset.</notes>
+  </source>
+  <bodies>
+    <body lang="en">
+      <table>
+        <tr>
+          <th>No.</th>
+          <th>When Married</th>
+          <th>Names &amp; Condition</th>
+          <th>Residence</th>
+        </tr>
+        <tr>
+          <td>235</td>
+          <td>20 April 1866</td>
+          <td><strong>Henry William Aldridge</strong> (Bachelor, son of William Aldridge) &amp; <strong>Margaret Anne Holloway</strong> (Spinster, daughter of George Holloway)</td>
+          <td>Liverpool, Lancashire</td>
+        </tr>
+      </table>
+    </body>
+  </bodies>
+</record>

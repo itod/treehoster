@@ -1,0 +1,30 @@
+{% load i18n %}
+
+<section class="th-cite-card th-form-card">
+    <form method="post" action="">
+        {% csrf_token %}
+        {% if source_form.non_field_errors %}
+            <div class="alert alert-danger">{{source_form.non_field_errors}}</div>
+        {% endif %}
+
+        <table class="table th-form-table">
+            <tbody>
+                <tr>
+                    <th>{% trans "Tree" %}</th>
+                    <td><a href="{{tree.get_absolute_url}}">{{tree.name}}</a></td>
+                </tr>
+                {{source_form.as_table}}
+            </tbody>
+        </table>
+
+        <div class="th-form-actions">
+            <button type="submit" class="btn btn-primary" name="submit" value="done">{% trans "Save" %}</button>
+            <button type="submit" class="btn btn-secondary" name="submit" value="cont">{% trans "Save &amp; Continue Editing" %}</button>
+            <button type="submit" class="btn btn-success" name="submit" value="add_citation">{% trans "Save &amp; Add Citation" %}</button>
+            <a href="{% if source.id %}{{source.get_absolute_url}}{% else %}{% url 'trees:source.index' tree.slug %}{% endif %}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+            {% if source.id %}
+                <a href="{{source.get_delete_url}}" role="button" class="btn btn-danger ms-auto">{% trans "Delete" %}</a>
+            {% endif %}
+        </div>
+    </form>
+</section>

@@ -1,0 +1,93 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{{page.title}}{% if website %} | {{website.title}}{% endif %}{% endblock %}
+{% block head %}
+{% if page.pub_date %}
+<meta property="article:published_time" content="{{page.pub_date|date:'Y-m-d'}}"/>
+{% endif %}
+{% if has_stripes_embed %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/stripes.js' %}?v=2" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="row mb-3">
+    <div class="col d-flex justify-content-between align-items-start">
+        <div>
+            <h1>
+                {{page.title}}
+                {% if page.visibility == 1 %}
+                    <span class="badge bg-secondary fs-6 align-middle">{% trans "Private" %}</span>
+                {% elif page.visibility == 2 %}
+                    <span class="badge bg-info text-dark fs-6 align-middle">{% trans "Unlisted" %}</span>
+                {% endif %}
+            </h1>
+            {% if page.pub_date %}
+                <p class="small text-muted mb-2">{{page.pub_date|date:"F j, Y"}}</p>
+            {% endif %}
+            {% if page.summary %}
+                <p class="lead text-muted">{{page.summary}}</p>
+            {% endif %}
+        </div>
+        {% if can_manage_site %}
+            <div class="text-nowrap ms-3">
+                <a href="{{page.get_change_url}}" class="btn btn-sm btn-outline-primary">{% trans "Edit" %}</a>
+                <a href="{{page.get_delete_url}}" class="btn btn-sm btn-outline-danger">{% trans "Delete" %}</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col page-content">
+        {{rendered_body_html|safe}}
+    </div>
+</div>
+
+{% if page_images %}
+<div class="row mt-4">
+    <div class="col">
+        <h4>{% trans "Gallery" %}</h4>
+        <div class="row g-3">
+            {% for img in page_images %}
+                <div class="col-md-4">
+                    <figure class="figure">
+                        <a href="{{img.image.url}}" target="_blank" rel="noopener noreferrer" data-th-lightbox="1" data-th-lightbox-group="page-{{page.id}}" data-th-lightbox-caption="{{img.caption|default:img.alt_text|default:img.slug}}">
+                            <img src="{{img.image.url}}" alt="{{img.alt_text|default:img.slug}}" class="figure-img img-fluid rounded" loading="lazy"/>
+                        </a>
+                        {% if img.caption %}
+                            <figcaption class="figure-caption">{{img.caption}}</figcaption>
+                        {% endif %}
+                    </figure>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if related_people %}
+<div class="row mt-4">
+    <div class="col">
+        <h4>{% trans "People Mentioned" %}</h4>
+        <ul class="list-inline">
+            {% for rp in related_people %}
+                <li class="list-inline-item me-3">
+                    {% gender_mini rp %} <a href="{{rp.get_absolute_url}}">{{rp.name}}</a> ({{rp.year_range}})
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+
+<div class="row mt-4">
+    <div class="col">
+        <a href="{% url 'trees:page.index' %}" class="btn btn-sm btn-outline-secondary">&larr; {% trans "All Stories & Pages" %}</a>
+    </div>
+</div>
+
+{% endblock %}

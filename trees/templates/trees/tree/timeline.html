@@ -1,0 +1,107 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Lifespan Timeline" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-timeline{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=3" defer></script>
+<script type="text/javascript" src="{% static 'trees/timeline.js' %}?v=3" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ timeline_data|json_script:"timeline-chart-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Generational Lifespan Timeline" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            {% if timeline_data.focus %}
+                &middot; {% trans "Focused on" %}
+                {% if timeline_data.focus.url %}
+                    <a href="{{ timeline_data.focus.url }}">{{ timeline_data.focus.name }}</a>
+                {% else %}
+                    {{ timeline_data.focus.name }}
+                {% endif %}
+                {% if not timeline_data.is_root_person and timeline_data.root_viz_url %}
+                    &middot; <a href="{{ timeline_data.root_viz_url }}">{% trans "Reset to Root" %}</a>
+                {% endif %}
+            {% endif %}
+            &middot; <span id="tl-count-badge"></span>
+        </p>
+    </div>
+    <div class="viz-timeline-markers-key">
+        <span><span class="viz-key-diamond"></span> {% trans "Marriage" %}</span>
+        <span><span class="viz-key-tri"></span> {% trans "Migration / Arrival" %}</span>
+        <span><span class="viz-key-dashed"></span> {% trans "Estimated Span" %}</span>
+    </div>
+</div>
+
+<!-- Controls bar -->
+<div class="viz-controls-bar">
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Scope" %}</span>
+        <select id="tl-scope-select" class="form-select form-select-sm">
+            <option value="ancestors">{% trans "Direct Ancestors" %}</option>
+            <option value="all">{% trans "All Visible People" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Group / Sort" %}</span>
+        <select id="tl-sort-select" class="form-select form-select-sm">
+            <option value="generation">{% trans "By Generation" %}</option>
+            <option value="birth">{% trans "By Birth Year" %}</option>
+            <option value="surname">{% trans "By Surname" %}</option>
+        </select>
+    </label>
+
+    <div class="fan-menu-wrap">
+        <button type="button" id="tl-color-btn" class="btn btn-secondary btn-sm" aria-haspopup="menu" aria-expanded="false">
+            <span id="tl-color-label">{% trans "By Lineage Branch" %}</span> &#9662;
+        </button>
+        <div id="tl-color-menu" class="fan-menu-popover viz-popover-down" role="menu" hidden></div>
+    </div>
+
+    <label class="viz-ctrl-check">
+        <input id="tl-bands-toggle" type="checkbox" checked/>
+        <span>{% trans "Historical eras" %}</span>
+    </label>
+
+    <input id="tl-search-input" type="search" class="form-control form-control-sm viz-ctrl-search" placeholder="{% trans "Filter name…" %}" autocomplete="off"/>
+
+    <div class="viz-ctrl-zoom" role="group" aria-label="{% trans "Time scale zoom" %}">
+        <button type="button" id="tl-zoom-out" class="btn btn-secondary btn-sm" title="{% trans "Zoom out" %}">&minus;</button>
+        <button type="button" id="tl-zoom-fit" class="btn btn-secondary btn-sm" title="{% trans "Fit span" %}">{% trans "Fit" %}</button>
+        <button type="button" id="tl-zoom-in" class="btn btn-secondary btn-sm" title="{% trans "Zoom in" %}">+</button>
+        <button type="button" id="tl-export-btn" class="btn btn-secondary btn-sm" title="{% trans "Download PNG" %}">{% trans "PNG" %}</button>
+    </div>
+</div>
+
+<!-- Inline Legend -->
+<div id="tl-legend" class="viz-inline-legend" hidden>
+    <span id="tl-legend-title" class="fan-legend-title"></span>
+    <div id="tl-legend-list" class="viz-inline-legend-list"></div>
+    <button type="button" id="tl-shuffle-colors" class="fan-legend-shuffle" title="{% trans "Randomize colors" %}" aria-label="{% trans "Randomize colors" %}">&#8635;</button>
+</div>
+
+<!-- Sticky Axis + Scrollable Timeline Canvas -->
+<div id="tl-scroll-wrap" class="viz-timeline-scroll">
+    <div class="viz-timeline-axis-sticky">
+        <canvas id="tl-axis-canvas" aria-hidden="true"></canvas>
+    </div>
+    <canvas id="tl-body-canvas" aria-label="{% trans "Interactive Lifespan Timeline" %}"></canvas>
+</div>
+
+{% if timeline_data.total_undated %}
+<p class="text-muted small mt-2">
+    {% blocktrans with count=timeline_data.total_undated %}{{ count }} person(s) without dated vital or life events are omitted from the timeline.{% endblocktrans %}
+    {% if timeline_data.truncated_count %}
+        {% blocktrans with extra=timeline_data.truncated_count %}({{ extra }} additional non-ancestor records truncated for performance.){% endblocktrans %}
+    {% endif %}
+</p>
+{% endif %}
+
+<div id="tl-tooltip" class="viz-fixed-tooltip tl-hover-card" hidden></div>
+{% endblock %}

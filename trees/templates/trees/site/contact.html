@@ -1,0 +1,41 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Contact" %}{% if website %} | {{website.title}}{% endif %}{% endblock %}
+{% block body-id %}site-contact{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col d-flex justify-content-between align-items-start">
+        <h1>{% trans "Contact" %}</h1>
+        {% if can_manage_site %}
+            <a href="{% url 'trees:site.settings' %}" class="btn btn-sm btn-outline-primary">{% trans "Edit" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        {% if contact_name or contact_bio or contact_email %}
+            <div class="card">
+                <div class="card-body">
+                    {% if contact_name %}
+                        <h3 class="mt-0 mb-2">{{contact_name}}</h3>
+                    {% endif %}
+                    {% if contact_bio %}
+                        <div class="page-content mb-3">{{contact_bio|linebreaks}}</div>
+                    {% endif %}
+                    {% if contact_email %}
+                        <p class="mb-0">
+                            <strong>{% trans "Email" %}:</strong>
+                            <a href="mailto:{{contact_email}}">{{contact_email}}</a>
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <p class="text-muted">{% trans "Contact details have not been configured yet." %}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

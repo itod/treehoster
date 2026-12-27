@@ -1,0 +1,16 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Add Page" %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col">
+        <h2>{% trans "Add Page" %}</h2>
+        <form method="post">
+            {% csrf_token %}
+            {% include 'trees/page/form.html' %}
+        </form>
+    </div>
+</div>
+{% endblock %}

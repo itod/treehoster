@@ -1,0 +1,29 @@
+{% load i18n %}
+
+{{page_form.non_field_errors}}
+
+{% for field in page_form %}
+    <div class="mb-3">
+        {% if field.field.widget.input_type == 'checkbox' %}
+            <div class="form-check">
+                {{field}}
+                <label class="form-check-label" for="{{field.id_for_label}}">{{field.label}}</label>
+            </div>
+        {% else %}
+            <label class="form-label fw-bold" for="{{field.id_for_label}}">{{field.label}}</label>
+            {{field}}
+        {% endif %}
+        {% if field.help_text %}
+            <div class="form-text">{{field.help_text}}</div>
+        {% endif %}
+        {% if field.errors %}
+            <div class="text-danger small">{{field.errors}}</div>
+        {% endif %}
+    </div>
+{% endfor %}
+
+<div class="mb-3">
+    <button type="submit" name="submit" value="done" class="btn btn-primary">{% trans "Save & View" %}</button>
+    <button type="submit" name="submit" value="save" class="btn btn-outline-primary">{% trans "Save & Continue Editing" %}</button>
+    <a href="{% url 'trees:page.index' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+</div>

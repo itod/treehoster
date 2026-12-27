@@ -1,0 +1,53 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Personal Tree" %}: {{person.name}}{% endblock %}
+{% block body-id %}person-mini-tree{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Personal Tree" %}: {{person.name}}</h1>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{person.get_absolute_url}}" class="btn btn-secondary btn-sm">{% trans "Profile" %}</a>
+        <a href="{{person.get_fan_url}}" class="btn btn-primary btn-sm">{% trans "Fan Chart" %}</a>
+    </div>
+</div>
+
+<div id="person-tab-wrap" class="mb-3">
+    <table id="person-tab">
+        <tr>
+            <td rowspan="3">
+                {% gender_large person %}
+            </td>
+            <td class="person-name"><b><a href="{{person.get_absolute_url}}">{{person.name}}</a></b></td>
+        </tr>
+        <tr>
+            <td class="person-birth">
+                <b>BIRTH</b> {{birth.date_text|upper}}
+                {% if birth.location %} &bull; <a href="{% url 'trees:location.detail' tree.slug birth.location %}">{{birth.location}}</a>{% endif %}
+            </td>
+        </tr>
+        <tr>
+            <td class="person-death">
+                <b>DEATH</b> {{death.date_text|upper}}
+                {% if death.location %} &bull; <a href="{% url 'trees:location.detail' tree.slug death.location %}">{{death.location}}</a>{% endif %}
+            </td>
+        </tr>
+    </table>
+</div>
+
+<section class="th-cite-card">
+    <form id="gen-limit-form" action="" method="get" class="th-gen-limit-bar mb-3">
+        <label for="{{gen_form.generations.id_for_label}}">{{gen_form.generations.label}}:</label>
+        {{gen_form.generations}}
+    </form>
+
+    <div class="th-table-scroll">
+        {% tree_table_for_person person vertical=0 generation_limit=generation_limit include_private=can_view_private %}
+    </div>
+</section>
+
+{% endblock %}

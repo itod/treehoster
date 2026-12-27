@@ -1,0 +1,24 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Delete Image" %}: {{image_obj.slug}}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Delete Site Image" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>{% blocktrans with slug=image_obj.slug %}Are you sure you want to delete image "{{slug}}"?{% endblocktrans %}</p>
+    {% if image_obj.image %}
+        <p><img src="{{image_obj.image.url}}" alt="{{image_obj.alt_text|default:image_obj.slug}}" class="img-thumbnail th-delete-img-preview"/></p>
+    {% endif %}
+    <form method="post" class="th-form-actions">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">{% trans "Yes, Delete" %}</button>
+        <a href="{% url 'trees:page_image.index' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Trees" %} | {{website.title|default:"Tree Hoster"}}{% endblock %}
+{% block body-id %}tree-index{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Family Trees" %}</h1>
+        <p class="viz-page-subtitle">
+            {% blocktrans with owned=trees|length %}{{owned}} owned{% endblocktrans %}
+            {% if shared_accesses %}
+                &middot; {% blocktrans with shared=shared_accesses|length %}{{shared}} shared with you{% endblocktrans %}
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{% url 'trees:tree.add' %}" role="button" class="btn btn-primary btn-sm">{% trans "Add Tree" %}</a>
+    </div>
+</div>
+
+<section class="th-cite-card mb-4" aria-label="{% trans 'My Trees' %}">
+    <div class="th-cite-card-head">
+        <h2>{% trans "My Trees" %} <span class="th-cite-count">{{trees|length}}</span></h2>
+    </div>
+    {% if trees %}
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Tree" %}</th>
+                        <th>{% trans "Visibility" %}</th>
+                        <th class="text-end">{% trans "People" %}</th>
+                        <th class="text-end">{% trans "Places" %}</th>
+                        <th class="text-end">{% trans "Citations" %}</th>
+                        <th class="text-end">{% trans "Modified" %}</th>
+                        <th class="text-end">{% trans "Explore" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tree in trees %}
+                        {% cycle 'o' '' as rowclass silent %}
+                        <tr class="{{rowclass}}">
+                            <td>
+                                <a href="{{tree.get_absolute_url}}"><strong>{{tree.name}}</strong></a>
+                                {% if tree.root_person %}
+                                    <div class="small text-muted">
+                                        {% trans "Root" %}: {{tree.root_person.name}}
+                                        {% if tree.root_person.year_range and tree.root_person.year_range != '?-?' %}({{tree.root_person.year_range}}){% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="th-cite-meta-pill">{{tree.visibility_label}}</span>
+                            </td>
+                            <td class="text-end text-nowrap">{{tree.people_count}}</td>
+                            <td class="text-end text-nowrap"><a href="{{tree.get_places_url}}">{{tree.places_count}}</a></td>
+                            <td class="text-end text-nowrap"><a href="{% url 'trees:citation.index' tree.slug %}">{{tree.citations_count}}</a></td>
+                            <td class="text-end text-nowrap small text-muted">{{tree.date_modified|trees_datetime}}</td>
+                            <td class="text-end text-nowrap small">
+                                <a href="{{tree.get_fan_url}}">{% trans "Fan" %}</a>
+                                &middot; <a href="{{tree.get_map_url}}">{% trans "Map" %}</a>
+                                &middot; <a href="{% url 'trees:tree.search' tree.slug %}">{% trans "Search" %}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">{% trans "You do not own any trees yet." %}</p>
+    {% endif %}
+</section>
+
+{% if shared_accesses %}
+    <section class="th-cite-card" aria-label="{% trans 'Shared With Me' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Shared With Me" %} <span class="th-cite-count">{{shared_accesses|length}}</span></h2>
+        </div>
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Tree" %}</th>
+                        <th>{% trans "Owner" %}</th>
+                        <th>{% trans "Role" %}</th>
+                        <th class="text-end">{% trans "People" %}</th>
+                        <th class="text-end">{% trans "Places" %}</th>
+                        <th class="text-end">{% trans "Citations" %}</th>
+                        <th class="text-end">{% trans "Modified" %}</th>
+                        <th class="text-end">{% trans "Explore" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for access in shared_accesses %}
+                        {% cycle 'o' '' as sharedrow silent %}
+                        <tr class="{{sharedrow}}">
+                            <td>
+                                <a href="{{access.tree.get_absolute_url}}"><strong>{{access.tree.name}}</strong></a>
+                                {% if access.tree.root_person %}
+                                    <div class="small text-muted">
+                                        {% trans "Root" %}: {{access.tree.root_person.name}}
+                                        {% if access.tree.root_person.year_range and access.tree.root_person.year_range != '?-?' %}({{access.tree.root_person.year_range}}){% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>{{access.tree.owner.username}}</td>
+                            <td>
+                                <span class="th-cite-meta-pill{% if access.role_code == 'editor' %} th-cite-role-pill{% endif %}">{{access.role.name}}</span>
+                            </td>
+                            <td class="text-end text-nowrap">{{access.tree.people_count}}</td>
+                            <td class="text-end text-nowrap"><a href="{{access.tree.get_places_url}}">{{access.tree.places_count}}</a></td>
+                            <td class="text-end text-nowrap"><a href="{% url 'trees:citation.index' access.tree.slug %}">{{access.tree.citations_count}}</a></td>
+                            <td class="text-end text-nowrap small text-muted">{{access.tree.date_modified|trees_datetime}}</td>
+                            <td class="text-end text-nowrap small">
+                                <a href="{{access.tree.get_fan_url}}">{% trans "Fan" %}</a>
+                                &middot; <a href="{{access.tree.get_map_url}}">{% trans "Map" %}</a>
+                                &middot; <a href="{% url 'trees:tree.search' access.tree.slug %}">{% trans "Search" %}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+
+{% endblock %}

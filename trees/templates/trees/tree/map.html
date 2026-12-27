@@ -1,0 +1,186 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Ancestor Map" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-map{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'trees/vendor/leaflet/leaflet.css' %}"/>
+<script type="text/javascript" src="{% static 'trees/vendor/leaflet/leaflet.js' %}" defer></script>
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=2" defer></script>
+<script type="text/javascript" src="{% static 'trees/historical_overlays.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/offline_world.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/map_viz.js' %}?v=6" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ map_data|json_script:"map-chart-data" }}
+
+<div id="map-stage" class="fan-stage viz-stage th-map-stage">
+    <div id="th-leaflet-map" class="th-leaflet-canvas" aria-label="{% trans "Interactive Ancestor & Migration Map" %}"></div>
+
+    {% if not map_data.places %}
+        <div class="th-map-empty-overlay">
+            <div class="th-map-empty-card">
+                <h2>{% trans "No Geocoded Places Yet" %}</h2>
+                <p>
+                    {% blocktrans with total=map_data.total_places %}This tree currently has {{ total }} recorded places, none with coordinates yet.{% endblocktrans %}
+                </p>
+                <p class="small text-muted">
+                    {% trans "Run" %} <code>python manage.py geocode_places --tree {{ tree.slug }}</code>
+                    {% trans "or edit place coordinates from the Places index." %}
+                </p>
+                <p class="mb-0">
+                    <a href="{{ tree.get_places_url }}" class="btn btn-primary btn-sm">{% trans "Browse Places Index" %}</a>
+                    <a href="{{ tree.get_absolute_url }}" class="btn btn-secondary btn-sm">{% trans "Back to Tree" %}</a>
+                </p>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Top-left tree / focus pill -->
+    <div class="fan-hud fan-hud-top-left">
+        <div class="fan-hud-pill fan-title-pill">
+            <a href="{{ tree.get_absolute_url }}" class="fan-tree-link">{{ tree.name }}</a>
+            {% if map_data.focus %}
+                <span class="fan-sep">&middot;</span>
+                {% if map_data.focus.url %}
+                    <a href="{{ map_data.focus.url }}" class="fan-root-link">{{ map_data.focus.name }}</a>
+                {% else %}
+                    <span class="fan-root-link">{{ map_data.focus.name }}</span>
+                {% endif %}
+            {% endif %}
+            <span id="map-count-badge" class="fan-count-badge"></span>
+            <span class="fan-sep">&middot;</span>
+            <a href="{{ tree.get_places_url }}" class="fan-home-reset">{% trans "All Places" %}</a>
+            {% if map_data.focus and not map_data.is_root_person and map_data.root_viz_url %}
+                <span class="fan-sep">&middot;</span>
+                <a href="{{ map_data.root_viz_url }}" class="fan-home-reset">{% trans "Reset to Root" %}</a>
+            {% endif %}
+        </div>
+        {% if map_data.people %}
+        <div class="fan-menu-wrap">
+            <button type="button" id="map-focus-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <span>{% trans "Center Person" %}</span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="map-focus-menu" class="fan-menu-popover th-focus-popover" role="menu" hidden>
+                <div class="th-surname-header">
+                    <input id="map-focus-search" type="search" class="th-surname-search" placeholder="{% trans "Filter people…" %}" autocomplete="off" spellcheck="false" aria-label="{% trans "Center map on person" %}"/>
+                </div>
+                <div id="map-focus-list" class="th-surname-list"></div>
+            </div>
+        </div>
+        {% endif %}
+        <div id="map-offline-notice" class="fan-hud-pill th-map-offline-pill" hidden>
+            {% trans "Offline Vector Map" %}
+        </div>
+    </div>
+
+    <!-- Top-right search pill -->
+    <div class="fan-hud fan-hud-top-right">
+        <div class="fan-hud-pill fan-search-box">
+            <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="10.8" y1="10.8" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <input id="map-search-input" type="search" placeholder="{% trans "Search place or ancestor…" %}" autocomplete="off" spellcheck="false" aria-label="{% trans "Search place or ancestor" %}"/>
+            <button type="button" id="map-search-clear" class="fan-search-clear" title="{% trans "Clear search" %}" aria-label="{% trans "Clear search" %}" hidden>&times;</button>
+        </div>
+        <div id="map-search-results" class="fan-search-results" hidden></div>
+    </div>
+
+    <!-- Bottom-left Legend -->
+    <div id="map-legend" class="fan-hud fan-legend th-map-legend" hidden>
+        <div class="fan-legend-header">
+            <span id="map-legend-title" class="fan-legend-title">{% trans "Legend" %}</span>
+            <button type="button" id="map-shuffle-colors" class="fan-legend-shuffle" title="{% trans "Randomize colors" %}" aria-label="{% trans "Randomize colors" %}">&#8635;</button>
+        </div>
+        <div id="map-legend-list" class="fan-legend-list"></div>
+    </div>
+
+    <!-- Bottom-left/center Year Range Scrubber -->
+    <div class="fan-hud th-map-scrubber-hud">
+        <div class="fan-hud-pill th-map-scrubber">
+            <button type="button" id="map-play-btn" class="fan-icon-btn th-map-play-btn" title="{% trans "Animate across years" %}" aria-label="{% trans "Play timeline animation" %}">&#9654;</button>
+            <span id="map-year-readout" class="th-map-year-readout">{{ map_data.min_year }} &ndash; {{ map_data.max_year }}</span>
+            <div class="th-map-ranges" aria-label="{% trans "Year range filter" %}">
+                <input id="map-year-min" type="range" min="{{ map_data.min_year }}" max="{{ map_data.max_year }}" value="{{ map_data.min_year }}" aria-label="{% trans "Start year" %}"/>
+                <input id="map-year-max" type="range" min="{{ map_data.min_year }}" max="{{ map_data.max_year }}" value="{{ map_data.max_year }}" aria-label="{% trans "End year" %}"/>
+            </div>
+            <button type="button" id="map-year-reset" class="th-map-year-reset" hidden>{% trans "All" %}</button>
+        </div>
+    </div>
+
+    <!-- Bottom-right floating toolbar -->
+    <div class="fan-hud fan-toolbar th-map-toolbar">
+        {% if map_data.focus %}
+            <div class="fan-menu-wrap">
+                <button type="button" id="map-scope-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                    <span id="map-scope-label">{% trans "All Visible People" %}</span>
+                    <span class="fan-caret" aria-hidden="true">&#9662;</span>
+                </button>
+                <div id="map-scope-menu" class="fan-menu-popover" role="menu" hidden></div>
+            </div>
+        {% endif %}
+
+        <div class="fan-menu-wrap">
+            <button type="button" id="map-layers-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <span>{% trans "Layers" %}</span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="map-layers-menu" class="fan-menu-popover" role="menu" hidden></div>
+        </div>
+
+        {% if map_data.surnames %}
+            <div class="fan-menu-wrap">
+                <button type="button" id="map-surname-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                    <span id="map-surname-label">{% trans "Surnames" %}</span>
+                    <span class="fan-caret" aria-hidden="true">&#9662;</span>
+                </button>
+                <div id="map-surname-menu" class="fan-menu-popover th-surname-popover" role="menu" hidden></div>
+            </div>
+        {% endif %}
+
+        <div class="fan-menu-wrap">
+            <button type="button" id="map-event-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <span id="map-event-label">{% trans "All Events" %}</span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="map-event-menu" class="fan-menu-popover" role="menu" hidden></div>
+        </div>
+
+        <div class="fan-menu-wrap">
+            <button type="button" id="map-color-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <span id="map-color-label">{% trans "By Event Density" %}</span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="map-color-menu" class="fan-menu-popover" role="menu" hidden></div>
+        </div>
+
+        <div class="fan-menu-wrap">
+            <button type="button" id="map-basemap-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <span id="map-basemap-label">{% trans "Archival Map" %}</span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="map-basemap-menu" class="fan-menu-popover" role="menu" hidden></div>
+        </div>
+
+        <div class="fan-hud-pill fan-zoom-group" role="group" aria-label="{% trans "Zoom controls" %}">
+            <button type="button" id="map-zoom-out" class="fan-icon-btn" title="{% trans "Zoom out" %}" aria-label="{% trans "Zoom out" %}">&minus;</button>
+            <button type="button" id="map-zoom-fit" class="fan-zoom-pct" title="{% trans "Fit all places" %}">{% trans "Fit" %}</button>
+            <button type="button" id="map-zoom-in" class="fan-icon-btn" title="{% trans "Zoom in" %}" aria-label="{% trans "Zoom in" %}">+</button>
+        </div>
+
+        <button type="button" id="map-export-btn" class="fan-hud-pill fan-hud-btn" title="{% trans "Download map snapshot as PNG" %}" aria-label="{% trans "Export PNG" %}">
+            {% trans "PNG" %}
+        </button>
+
+        <button type="button" id="map-fullscreen-btn" class="fan-hud-pill fan-icon-btn" title="{% trans "Toggle fullscreen" %}" aria-label="{% trans "Toggle fullscreen" %}">
+            <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
+</div>
+{% endblock %}

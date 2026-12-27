@@ -1,0 +1,25 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Year" %}: {{year}}{% endblock %}
+{% block body-id %}year-detail{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Events in" %} {{year}}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{tree.get_absolute_url}}">{{tree.name}}</a>
+            &middot; {{events|length}} {% if events|length == 1 %}{% trans "event" %}{% else %}{% trans "events" %}{% endif %}
+        </p>
+    </div>
+</div>
+
+<div class="row">
+    <div id="events-col" class="col-lg-12">
+        {% include 'trees/event_list.html' %}
+    </div>
+</div>
+
+{% endblock %}

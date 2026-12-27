@@ -1,0 +1,65 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{{title}}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{{title}}</h1>
+    </div>
+    {% if create_citation_url %}
+        <div class="viz-page-actions">
+            <a href="{{create_citation_url}}" role="button" class="btn btn-success btn-sm">{% trans "Create New Citation" %}</a>
+        </div>
+    {% endif %}
+</div>
+
+<section class="th-cite-card th-form-card">
+    <form method="post" action="">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{form.non_field_errors}}</div>
+        {% endif %}
+        {% if create_citation_url %}
+            <div class="mb-3">
+                <input type="search" id="cite-filter-input" class="form-control" placeholder="{% trans 'Filter citations…' %}" autocomplete="off"/>
+            </div>
+        {% endif %}
+        <table class="table th-form-table">
+            <tbody>
+                <tr>
+                    <th>{% trans "Tree" %}</th>
+                    <td><a href="{{tree.get_absolute_url}}">{{tree.name}}</a></td>
+                </tr>
+                {% if citation %}
+                    <tr>
+                        <th>{% trans "Citation" %}</th>
+                        <td><a href="{{citation.get_absolute_url}}">{{citation.display_title}}</a></td>
+                    </tr>
+                {% endif %}
+                {% if event %}
+                    <tr>
+                        <th>{% trans "Event" %}</th>
+                        <td><a href="{{event.get_absolute_url}}">{{event.name}}</a></td>
+                    </tr>
+                {% endif %}
+                {% if person %}
+                    <tr>
+                        <th>{% trans "Person" %}</th>
+                        <td><a href="{{person.get_absolute_url}}">{{person.name}}</a></td>
+                    </tr>
+                {% endif %}
+                {{form.as_table}}
+            </tbody>
+        </table>
+        <div class="th-form-actions">
+            <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+            <a href="{{cancel_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+            {% if link %}
+                <a href="{{link.get_delete_url}}" role="button" class="btn btn-danger ms-auto">{% trans "Unlink" %}</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

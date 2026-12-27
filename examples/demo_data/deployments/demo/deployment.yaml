@@ -1,0 +1,70 @@
+# TreeHoster Demo Deployment (100% fictional data)
+# Build:   python manage.py build_deployment demo --data-dir examples/demo_data
+# Preview: python manage.py preview_deployment demo --data-dir examples/demo_data
+
+slug: demo
+domain: demo.treehoster.local
+title: Aldridge-Vogel Archive
+subtitle: Fictional Family History & Research Demo
+copyright: "TreeHoster Demo Dataset (MIT)"
+contact:
+  name: TreeHoster Demo Archivist
+  bio: "This site runs on TreeHoster's built-in fictional demo dataset (the Aldridge-Vogel family, 1785-2015) to showcase charts, maps, archival citations, full-text search, and story pages."
+  email: demo@example.com
+require_login: false
+enable_login: true
+default_basemap: archival
+home_page: home
+primary_tree: Aldridge-Vogel Family Tree
+include_citations: true
+include_user_fixtures: true
+
+trees:
+  - gedcom: aldridge_vogel.ged
+    owner: admin
+    name: Aldridge-Vogel Family Tree
+    slug: aldridge-vogel
+    citations: aldridge-vogel
+    visibility: public
+    root_person:
+      given_name: Clara Elise
+      family_name: Aldridge
+      birth_year: 1904
+    me_person: false
+    root_scope: all
+    prune_to_root: false
+
+pages:
+  - slug: home
+    title: Welcome to the Aldridge-Vogel Archive
+    short_title: Home
+    visibility: public
+    sort_order: 10
+  - slug: crossing-the-atlantic
+    title: Crossing the Atlantic (1866-1871)
+    short_title: Crossing the Atlantic
+    summary: How the Aldridge line from Yorkshire and the Vogel & Brenner lines from Baden and Alsace converged in Ohio.
+    pub_date: "2024-06-01"
+    visibility: public
+    show_in_footer: true
+    sort_order: 20
+
+menu:
+  - label: Tree
+    preset: tree
+    sort_order: 5
+  - label: Visualizations
+    preset: visualizations
+    sort_order: 10
+  - label: Stories
+    sort_order: 50
+    children:
+      - label: Crossing the Atlantic
+        page: crossing-the-atlantic
+        sort_order: 10
+      - label: All Stories
+        type: page_index
+        sort_order: 20
+  - label: Contact
+    type: contact
+    sort_order: 60

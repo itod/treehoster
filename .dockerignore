@@ -1,0 +1,12 @@
+.git
+.github
+.env
+.DS_Store
+.deployments
+media
+staticfiles
+*.sqlite3
+__pycache__
+*.py[cod]
+.venv
+venv

@@ -1,0 +1,177 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Evidence Heatmap" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-evidence{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=2" defer></script>
+<script type="text/javascript" src="{% static 'trees/evidence.js' %}?v=3" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ evidence_data|json_script:"evidence-chart-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Archival Evidence Heatmap" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            {% if evidence_data.focus %}
+                &middot;
+                {% if evidence_data.focus.url %}
+                    <a href="{{ evidence_data.focus.url }}">{{ evidence_data.focus.name }}</a>
+                {% else %}
+                    {{ evidence_data.focus.name }}
+                {% endif %}
+                {% if not evidence_data.is_root_person and evidence_data.root_viz_url %}
+                    &middot; <a href="{{ evidence_data.root_viz_url }}">{% trans "Reset to Root" %}</a>
+                {% endif %}
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <div class="viz-ev-focus-wrap">
+            <input id="ev-focus-search" type="search" class="form-control form-control-sm viz-ev-focus-input" placeholder="{% trans "Center on person…" %}" autocomplete="off" spellcheck="false" aria-label="{% trans "Center heatmap on person" %}"/>
+            <div id="ev-focus-results" class="viz-ev-focus-results" hidden></div>
+        </div>
+        <a href="{% url 'trees:citation.index' tree.slug %}" class="btn btn-secondary btn-sm">{% trans "All Citations" %}</a>
+        {% if evidence_data.focus and evidence_data.focus.fan_url %}
+            <a href="{{ evidence_data.focus.fan_url }}" class="btn btn-secondary btn-sm">{% trans "Fan Chart" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="viz-kpi-grid">
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{{ evidence_data.summary.documented_pct }}%</div>
+        <div class="viz-kpi-label">{% trans "People Documented" %}</div>
+        <div class="viz-kpi-sub">{{ evidence_data.summary.documented_count }} / {{ evidence_data.summary.total_visible }} {% trans "visible people" %}</div>
+    </div>
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{{ evidence_data.summary.ancestor_documented_pct }}%</div>
+        <div class="viz-kpi-label">{% trans "Direct Ancestors Cited" %}</div>
+        <div class="viz-kpi-sub">{{ evidence_data.summary.ancestor_documented }} / {{ evidence_data.summary.ancestor_count }} {% trans "ancestors" %}</div>
+    </div>
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{{ evidence_data.summary.total_citations }}</div>
+        <div class="viz-kpi-label">{% trans "Archival Citations" %}</div>
+        <div class="viz-kpi-sub">{{ evidence_data.summary.total_images }} {% trans "scan images" %}</div>
+    </div>
+    <div class="viz-kpi-card">
+        <div class="viz-kpi-value">{{ evidence_data.summary.total_transcriptions }}</div>
+        <div class="viz-kpi-label">{% trans "Transcriptions" %}</div>
+        <div class="viz-kpi-sub">{{ evidence_data.summary.tier_1 }} {% trans "people scan-only (needs transcription)" %}</div>
+    </div>
+</div>
+
+<!-- Heatmap Section -->
+<section class="viz-section">
+    <div class="viz-section-head">
+        <div>
+            <h2>{% trans "Documentation Strength Heatmap" %}</h2>
+            <p class="text-muted small mb-0">
+                {% trans "Click a cell to view person details, Shift-click to recenter the heatmap, or click any tier in the legend to filter." %}
+            </p>
+        </div>
+        <label class="viz-ctrl-group">
+            <span class="viz-ctrl-label">{% trans "View" %}</span>
+            <select id="ev-view-select" class="form-select form-select-sm">
+                <option value="pedigree">{% trans "Direct Ancestors Matrix" %}</option>
+                <option value="tiles">{% trans "All Visible People Tiles" %}</option>
+            </select>
+        </label>
+    </div>
+
+    <div id="ev-legend" class="viz-ev-legend"></div>
+    <div id="ev-matrix-host" class="viz-comp-matrix-host"></div>
+    <div id="ev-tiles-host" class="viz-ev-tiles" hidden></div>
+</section>
+
+<!-- Filterable Research Queue -->
+<section class="viz-section">
+    <div class="viz-section-head">
+        <div>
+            <h2>{% trans "Documentation &amp; Transcription Queue" %} <span id="ev-queue-count" class="small text-muted"></span></h2>
+            <p class="text-muted small mb-0">{% trans "Filter by proof tier to locate uncited ancestors or scan-only records awaiting transcription." %}</p>
+        </div>
+        <div class="viz-brick-filters">
+            <select id="ev-scope-filter" class="form-select form-select-sm" aria-label="{% trans "Scope" %}">
+                <option value="ancestors">{% trans "Direct Ancestors" %}</option>
+                <option value="all">{% trans "All Visible People" %}</option>
+            </select>
+            <select id="ev-tier-filter" class="form-select form-select-sm" aria-label="{% trans "Proof Tier" %}">
+                <option value="all">{% trans "All Proof Tiers" %}</option>
+                <option value="3">{% trans "Transcribed &amp; Translated" %}</option>
+                <option value="2">{% trans "Transcribed (Original)" %}</option>
+                <option value="1">{% trans "Scan / Citation Only" %}</option>
+                <option value="0">{% trans "Uncited" %}</option>
+            </select>
+            <input id="ev-search-input" type="search" class="form-control form-control-sm" placeholder="{% trans "Filter name…" %}" autocomplete="off"/>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm viz-comp-table">
+            <thead>
+                <tr>
+                    <th>{% trans "Person" %}</th>
+                    <th>{% trans "Years" %}</th>
+                    <th>{% trans "Gen" %}</th>
+                    <th>{% trans "Proof Tier" %}</th>
+                    <th>{% trans "Citations" %}</th>
+                    <th>{% trans "Scans" %}</th>
+                    <th>{% trans "Transcriptions" %}</th>
+                    <th>{% trans "Heatmap" %}</th>
+                </tr>
+            </thead>
+            <tbody id="ev-queue-tbody">
+                {% for p in evidence_data.people %}
+                <tr data-ev-tier="{{ p.tier }}" data-ev-anc="{% if p.is_ancestor %}1{% else %}0{% endif %}" data-ev-name="{{ p.name }}">
+                    <td>
+                        {% if p.url %}
+                            <a href="{{ p.url }}">{{ p.name }}</a>
+                        {% else %}
+                            {{ p.name }}
+                        {% endif %}
+                    </td>
+                    <td>{{ p.years }}</td>
+                    <td>{% if p.level is not None %}Gen {{ p.level }}{% else %}&mdash;{% endif %}</td>
+                    <td>
+                        {% if p.tier == 3 %}
+                            <span class="viz-tier-badge viz-tier-3">{% trans "Transcribed + Translated" %}</span>
+                        {% elif p.tier == 2 %}
+                            <span class="viz-tier-badge viz-tier-2">{% trans "Transcribed" %}</span>
+                        {% elif p.tier == 1 %}
+                            <span class="viz-tier-badge viz-tier-1">{% trans "Scan / Cited Only" %}</span>
+                        {% else %}
+                            <span class="viz-tier-badge viz-tier-0">{% trans "Uncited" %}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ p.citation_count }}</td>
+                    <td>{{ p.image_count }}</td>
+                    <td>
+                        {{ p.transcription_count }}
+                        {% for lc in p.languages %}
+                            <span class="viz-slot-chip">{{ lc|upper }}</span>
+                        {% endfor %}
+                    </td>
+                    <td class="viz-ev-center-cell">
+                        {% if evidence_data.focus and p.id == evidence_data.focus.id %}
+                            <span class="viz-ev-focus-badge">{% trans "Focus" %}</span>
+                        {% elif p.evidence_url %}
+                            <a href="{{ p.evidence_url }}" class="viz-ev-center-link" title="{% trans "Recenter Evidence Heatmap on this person" %}">{% trans "Center" %}</a>
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div id="ev-tooltip" class="viz-fixed-tooltip" hidden></div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% load trees_extras %}
+
+        <div class="event-tab">
+            {% for event in events %}
+                <div class="event-cell-tl">
+                    <div class="event-tl-date">{% if event.date.year %}<a href="{% url 'trees:year.detail' tree.slug event.date.year %}">{{event.date.year}}</a>{% endif %}</div>
+                </div>
+
+                <div class="event-cell-body">
+                    <div class="event-body">
+                        <div class="event-title">
+                            <b>
+                                {{event.event_type.name}}
+                                •
+                                {% if event.is_person_event %}
+                                    {% gender_mini event.person %}
+                                    <a href="{{event.person.get_absolute_url}}">{{event.person.name}}</a> ({{event.person.year_range}})
+                                {% else %}
+                                    {% for parent in event.family.parents %}
+                                        {% gender_mini parent.person %}
+                                        <a href="{{parent.person.get_absolute_url}}">{{parent.person.name}}</a> ({{parent.person.year_range}}){% if not forloop.last %} &amp; {% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                            </b>
+                            {% if event.is_alternate %} <i>(Alternate)</i>{% endif %}
+                            {% if can_edit %}<small>[<a href="{{event.get_change_url}}">edit</a>]</small>{% endif %}
+                        </div>
+                        <div class="event-date-place">{{event.date_text}} • {{event.location}}</div>
+                        {% if event.is_marriage %}
+                            <div class="event-desc">
+                                {% gender_mini event.person %}
+                                <a href="{{event.spouse.get_absolute_url}}"><b>{{event.spouse.name}}</b></a> ({{event.spouse.year_range}})
+                            </div>
+                        {% endif %}
+                        <div class="event-desc">
+                            {{event.description|fmtNull}}
+                        </div>
+                    </div>
+                </div>
+            
+            {% endfor %}
+        </div> <!-- event-tab -->

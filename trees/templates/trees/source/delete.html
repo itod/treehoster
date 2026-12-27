@@ -1,0 +1,23 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Delete Source" %}: {{source.name}}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Delete Source" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>{% trans "Really delete Source" %}: <strong><a href="{{source.get_absolute_url}}">{{source.name}}</a></strong>?</p>
+    <p class="text-danger small">{% trans "This will also delete all Citations belonging to this Source." %}</p>
+    <form method="post" action="" class="th-form-actions">
+        {% csrf_token %}
+        {{form}}
+        <button type="submit" name="submit" class="btn btn-danger">{% trans "Delete Source" %}</button>
+        <a href="{{source.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+{% endblock %}

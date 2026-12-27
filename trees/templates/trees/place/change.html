@@ -1,0 +1,58 @@
+{% extends 'trees/base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Edit Place" %}: {{place.name}}{% endblock %}
+{% block body-id %}place-change{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'trees/vendor/leaflet/leaflet.css' %}"/>
+<script type="text/javascript" src="{% static 'trees/vendor/leaflet/leaflet.js' %}" defer></script>
+<script type="text/javascript" src="{% static 'trees/historical_overlays.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/offline_world.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/mini_map.js' %}?v=4" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ picker_data|json_script:"place-picker-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Edit Place Coordinates &amp; Metadata" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ place.get_absolute_url }}">{{ place.name }}</a>
+            &middot; <a href="{{ tree.get_places_url }}">{% trans "All Places" %}</a>
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        {% if place.has_coords %}
+            <a href="{{ place.get_map_url }}" class="btn btn-secondary btn-sm">{% trans "View on Map" %}</a>
+        {% endif %}
+        <a href="{{ place.get_absolute_url }}" class="btn btn-secondary btn-sm">{% trans "Location Detail" %}</a>
+    </div>
+</div>
+
+<div class="th-place-edit-grid">
+    <section class="viz-section">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="th-form-actions">
+                <button type="submit" name="submit" value="done" class="btn btn-primary">{% trans "Save &amp; Done" %}</button>
+                <button type="submit" name="submit" value="continue" class="btn btn-secondary">{% trans "Save &amp; Continue" %}</button>
+                <a href="{{ place.get_absolute_url }}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="viz-section">
+        <h2 class="h5 mt-0">{% trans "Click or Drag to Pin Coordinates" %}</h2>
+        <p class="small text-muted">
+            {% trans "Click anywhere on the map to set Latitude and Longitude, or drag the marker to refine its exact position." %}
+        </p>
+        <div id="th-place-picker-map" class="th-minimap-canvas th-picker-canvas" data-th-minimap="place-picker-data" aria-label="{% trans "Interactive coordinate picker map" %}"></div>
+        <div class="mt-2">
+            <button type="button" id="th-picker-clear" class="btn btn-secondary btn-sm">{% trans "Clear Coordinates" %}</button>
+        </div>
+    </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,293 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Citation" %}: {{citation.display_title}}{% endblock %}
+{% block body-id %}citation-detail{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header th-cite-page-header">
+    <div class="th-cite-header-main">
+        <h1 class="viz-page-title">{{citation.display_title}}</h1>
+        <p class="viz-page-subtitle">
+            <span>{{source.source_type.name}}</span>
+            {% if citation.locator %} &middot; <span>{{citation.locator}}</span>{% endif %}
+            {% if citation.date_text %} &middot; <span>{{citation.date_text}}</span>{% endif %}
+        </p>
+    </div>
+    {% if can_edit %}
+        <div class="viz-page-actions">
+            <a href="{{citation.get_change_url}}" role="button" class="btn btn-primary btn-sm">{% trans "Edit Citation" %}</a>
+            <a href="{{citation.get_delete_url}}" role="button" class="btn btn-danger btn-sm">{% trans "Delete Citation" %}</a>
+        </div>
+    {% endif %}
+</div>
+
+{% if citation.transcriptions or citation.images or can_edit %}
+    <section class="event-cite th-cite-showcase" id="cite-{{citation.id}}" aria-label="{% trans 'Document Transcription and Scan' %}">
+        <div class="event-cite-header th-cite-showcase-header">
+            <div class="event-cite-header-title">
+                <strong>{% trans "Archival Document" %}</strong>
+                {% if citation.transcriptions %}
+                    <span class="text-muted small">&middot; {{citation.transcriptions|length}} {% if citation.transcriptions|length == 1 %}{% trans "transcription" %}{% else %}{% trans "transcriptions" %}{% endif %}</span>
+                {% endif %}
+                {% if citation.images %}
+                    <span class="text-muted small">&middot; {{citation.images|length}} {% if citation.images|length == 1 %}{% trans "scan" %}{% else %}{% trans "scans" %}{% endif %}</span>
+                {% endif %}
+            </div>
+            <div class="th-cite-showcase-controls">
+                {% if citation.transcriptions %}
+                    <div class="event-cite-lang-pills" role="tablist" aria-label="{% trans 'Transcription Language' %}">
+                        {% for t in citation.transcriptions %}
+                            <button
+                                type="button"
+                                class="cite-lang-btn{% if forloop.first %} active{% endif %}"
+                                data-transcription-id="{{t.id}}"
+                                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                                title="{{t.language.name}} ({{t.transcription_type.name}})"
+                            >{{t.language.short_name}}</button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if citation.transcriptions %}
+            <div class="event-cite-body th-cite-showcase-body">
+                {% for t in citation.transcriptions %}
+                    <div
+                        class="event-cite-transcription"
+                        data-transcription-id="{{t.id}}"
+                        {% if not forloop.first %}hidden{% endif %}
+                    >
+                        <div class="th-cite-trans-label">
+                            {{t.language.name}} &mdash; {{t.transcription_type.name}}
+                        </div>
+                        {{t.body_html|safe}}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if citation.images %}
+            <div class="event-cite-images th-cite-showcase-images">
+                {% for img in citation.images %}
+                    <figure class="event-cite-img th-cite-showcase-figure">
+                        <a href="{{img.image.url}}" target="_blank" rel="noopener" data-th-lightbox="1" data-th-lightbox-group="cite-{{citation.id}}" data-th-lightbox-cite-id="cite-{{citation.id}}" data-th-lightbox-caption="{{img.caption|default:img.original_filename|default:citation.display_title}}" title="{% trans 'Inspect scan in viewer (click to zoom & compare)' %}">
+                            <img src="{{img.image.url}}" class="img-fluid"{% if not forloop.first %} loading="lazy"{% endif %} alt="{{img.caption|default:img.original_filename|default:citation.display_title}}"/>
+                        </a>
+                        {% if img.caption or img.original_filename %}
+                            <figcaption class="event-cite-img-caption">
+                                {% if img.caption %}<span>{{img.caption}}</span>{% endif %}
+                                {% if img.caption and img.original_filename %} &middot; {% endif %}
+                                {% if img.original_filename %}<span class="text-muted">{{img.original_filename}}</span>{% endif %}
+                            </figcaption>
+                        {% endif %}
+                    </figure>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if not citation.transcriptions and not citation.images %}
+            <div class="th-cite-empty-doc">
+                <p class="text-muted mb-0">{% trans "No transcriptions or scan images attached yet." %}</p>
+            </div>
+        {% endif %}
+    </section>
+{% endif %}
+
+<div class="th-cite-grid">
+    <section class="th-cite-card" aria-label="{% trans 'Citation Details' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Citation Details" %}</h2>
+        </div>
+        <dl class="th-cite-dl">
+            <dt>{% trans "Source" %}</dt>
+            <dd>
+                <a href="{{source.get_absolute_url}}">{{source.name}}</a>
+                <span class="th-cite-meta-pill">{{source.source_type.name}}</span>
+            </dd>
+
+            {% if citation.locator %}
+                <dt>{% trans "Locator" %}</dt>
+                <dd>{{citation.locator}}</dd>
+            {% endif %}
+
+            {% if citation.date_text %}
+                <dt>{% trans "Entry Date" %}</dt>
+                <dd>{{citation.date_text}}</dd>
+            {% endif %}
+
+            {% if citation.reference_url %}
+                <dt>{% trans "Archive URL" %}</dt>
+                <dd class="th-cite-wrap-anywhere">
+                    <a href="{{citation.reference_url}}" target="_blank" rel="noopener">{{citation.reference_url}}</a>
+                </dd>
+            {% elif source.reference_url %}
+                <dt>{% trans "Source URL" %}</dt>
+                <dd class="th-cite-wrap-anywhere">
+                    <a href="{{source.reference_url}}" target="_blank" rel="noopener">{{source.reference_url}}</a>
+                </dd>
+            {% endif %}
+
+            {% if citation.external_key %}
+                <dt>{% trans "External Key" %}</dt>
+                <dd class="th-cite-wrap-anywhere"><code>{{citation.external_key}}</code></dd>
+            {% endif %}
+
+            {% if citation.notes %}
+                <dt>{% trans "Notes" %}</dt>
+                <dd>{{citation.notes|linebreaksbr}}</dd>
+            {% endif %}
+        </dl>
+    </section>
+
+    <div class="th-cite-stack">
+        <section class="th-cite-card" aria-label="{% trans 'Linked People' %}">
+            <div class="th-cite-card-head">
+                <h2>{% trans "Linked People" %} <span class="th-cite-count">{{citation.person_citations|length}}</span></h2>
+                {% if can_edit %}
+                    <a class="add-edit-link" href="{% url 'trees:citation.add_person' tree.slug citation.id %}">{% trans "Link Person" %}</a>
+                {% endif %}
+            </div>
+            {% if citation.person_citations %}
+                <ul class="th-cite-link-list">
+                    {% for link in citation.person_citations %}
+                        <li class="th-cite-link-item">
+                            <div class="th-cite-link-main">
+                                <div class="th-cite-link-title">
+                                    {% gender_mini link.person %}
+                                    <a href="{{link.person.get_absolute_url}}"><strong>{{link.person.name}}</strong></a>
+                                    {% if link.person.year_range and link.person.year_range != '?-?' %}
+                                        <span class="text-muted">({{link.person.year_range}})</span>
+                                    {% endif %}
+                                </div>
+                                <div class="th-cite-link-sub">
+                                    <span class="th-cite-meta-pill th-cite-role-pill">{{link.citation_role.name}}</span>
+                                    <span class="th-cite-meta-pill">{{link.evidence_type.name}}</span>
+                                    <span class="th-cite-meta-pill">{{link.confidence.name}}</span>
+                                </div>
+                            </div>
+                            {% if can_edit %}
+                                <div class="th-cite-link-actions text-nowrap">
+                                    <a href="{{link.get_change_url}}">{% trans "edit" %}</a>
+                                    <span class="text-muted">|</span>
+                                    <a href="{{link.get_delete_url}}">{% trans "unlink" %}</a>
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0 th-cite-empty-note">{% trans "No people linked yet." %}</p>
+            {% endif %}
+        </section>
+
+        <section class="th-cite-card" aria-label="{% trans 'Linked Events' %}">
+            <div class="th-cite-card-head">
+                <h2>{% trans "Linked Events" %} <span class="th-cite-count">{{citation.event_citations|length}}</span></h2>
+                {% if can_edit %}
+                    <a class="add-edit-link" href="{% url 'trees:citation.add_event' tree.slug citation.id %}">{% trans "Link Event" %}</a>
+                {% endif %}
+            </div>
+            {% if citation.event_citations %}
+                <ul class="th-cite-link-list">
+                    {% for link in citation.event_citations %}
+                        <li class="th-cite-link-item">
+                            <div class="th-cite-link-main">
+                                <div class="th-cite-link-title">
+                                    <a href="{{link.event.get_absolute_url}}"><strong>{{link.event.name}}</strong></a>
+                                </div>
+                                <div class="th-cite-link-sub">
+                                    {% if link.event.is_person_event %}
+                                        <span>
+                                            {% gender_mini link.event.person %}
+                                            <a href="{{link.event.person.get_absolute_url}}">{{link.event.person.name}}</a>
+                                        </span>
+                                    {% elif link.event.family and link.event.family.parents %}
+                                        <span>
+                                            {% for parent in link.event.family.parents %}
+                                                {% gender_mini parent.person %}
+                                                <a href="{{parent.person.get_absolute_url}}">{{parent.person.name}}</a>{% if not forloop.last %} &amp; {% endif %}
+                                            {% endfor %}
+                                        </span>
+                                    {% else %}
+                                        <a href="{{link.event.family.get_absolute_url}}">{% trans "Family" %}</a>
+                                    {% endif %}
+                                    <span class="th-cite-meta-pill">{{link.evidence_type.name}}</span>
+                                    <span class="th-cite-meta-pill">{{link.confidence.name}}</span>
+                                </div>
+                            </div>
+                            {% if can_edit %}
+                                <div class="th-cite-link-actions text-nowrap">
+                                    <a href="{{link.get_change_url}}">{% trans "edit" %}</a>
+                                    <span class="text-muted">|</span>
+                                    <a href="{{link.get_delete_url}}">{% trans "unlink" %}</a>
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0 th-cite-empty-note">{% trans "No events linked yet." %}</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+
+{% if can_edit %}
+    <div class="th-cite-grid th-cite-manage-grid">
+        <section class="th-cite-card" aria-label="{% trans 'Manage Transcriptions' %}">
+            <div class="th-cite-card-head">
+                <h2>{% trans "Manage Transcriptions" %}</h2>
+                <a class="add-edit-link" href="{% url 'trees:transcription.add' tree.slug citation.id %}">{% trans "Add Transcription" %}</a>
+            </div>
+            {% if citation.transcriptions %}
+                <ul class="th-cite-link-list">
+                    {% for t in citation.transcriptions %}
+                        <li class="th-cite-link-item">
+                            <div class="th-cite-link-main">
+                                <strong>{{t.language.name}}</strong>
+                                <span class="text-muted">({{t.language.short_name}}) &mdash; {{t.transcription_type.name}}</span>
+                            </div>
+                            <div class="th-cite-link-actions text-nowrap">
+                                <a href="{{t.get_change_url}}">{% trans "edit" %}</a>
+                                <span class="text-muted">|</span>
+                                <a href="{{t.get_delete_url}}">{% trans "delete" %}</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0 th-cite-empty-note">{% trans "No transcriptions yet." %}</p>
+            {% endif %}
+        </section>
+
+        <section class="th-cite-card" aria-label="{% trans 'Manage Images' %}">
+            <div class="th-cite-card-head">
+                <h2>{% trans "Manage Images" %}</h2>
+                <a class="add-edit-link" href="{% url 'trees:citation_image.add' tree.slug citation.id %}">{% trans "Add Image" %}</a>
+            </div>
+            {% if citation.images %}
+                <ul class="th-cite-link-list">
+                    {% for img in citation.images %}
+                        <li class="th-cite-link-item">
+                            <div class="th-cite-link-main th-cite-wrap-anywhere">
+                                <a href="{{img.image.url}}" target="_blank" rel="noopener">{{img.caption|default:img.original_filename|default:img}}</a>
+                            </div>
+                            <div class="th-cite-link-actions text-nowrap">
+                                <a href="{{img.get_change_url}}">{% trans "edit" %}</a>
+                                <span class="text-muted">|</span>
+                                <a href="{{img.get_delete_url}}">{% trans "delete" %}</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0 th-cite-empty-note">{% trans "No images yet." %}</p>
+            {% endif %}
+        </section>
+    </div>
+{% endif %}
+
+{% endblock %}

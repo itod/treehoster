@@ -1,0 +1,242 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Tree" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-detail{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header th-tree-page-header">
+    <div class="th-cite-header-main">
+        <div class="th-tree-title-row">
+            <h1 class="viz-page-title">{{tree.name}}</h1>
+            {% if tree_role == 'editor' %}
+                <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Editor" %}</span>
+            {% elif tree_role == 'viewer' %}
+                <span class="th-cite-meta-pill">{% trans "Viewer" %}</span>
+            {% endif %}
+        </div>
+        <p class="viz-page-subtitle">
+            <span>{{people_count}} {% if people_count == 1 %}{% trans "person" %}{% else %}{% trans "people" %}{% endif %}</span>
+            &middot; <span>{{events_count}} {% if events_count == 1 %}{% trans "event" %}{% else %}{% trans "events" %}{% endif %}</span>
+            &middot; <span>{{tree.visibility_label}}</span>
+            &middot; <span>{{tree.root_scope_label}}</span>
+        </p>
+    </div>
+    {% if is_owner or can_edit %}
+        <div class="viz-page-actions">
+            {% if can_edit %}
+                <a href="{% url 'trees:person.add' tree.slug %}" role="button" class="btn btn-success btn-sm">{% trans "Add Person" %}</a>
+            {% endif %}
+            {% if is_owner %}
+                <a href="{% url 'trees:tree.change' tree.slug %}" role="button" class="btn btn-primary btn-sm">{% trans "Edit Tree" %}</a>
+                <a href="{% url 'trees:tree.access' tree.slug %}" role="button" class="btn btn-secondary btn-sm">{% trans "Manage Access" %}</a>
+                <a href="{% url 'trees:tree.delete' tree.slug %}" role="button" class="btn btn-danger btn-sm">{% trans "Delete Tree" %}</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+
+<section class="th-tree-explore-grid" aria-label="{% trans 'Browse Tree Indexes' %}">
+    <a class="th-tree-stat-card" href="{% url 'trees:person.index' tree.slug %}">
+        <span class="th-tree-stat-label">{% trans "All People" %}</span>
+        <span class="th-tree-stat-value">{{people_count}}</span>
+        <span class="th-tree-stat-sub">{% trans "Alphabetical directory" %}</span>
+    </a>
+
+    <a class="th-tree-stat-card" href="{% url 'trees:tag.index' tree.slug %}">
+        <span class="th-tree-stat-label">{% trans "All Tags" %}</span>
+        <span class="th-tree-stat-value">{{tags_count}}</span>
+        <span class="th-tree-stat-sub">{% trans "Origins & groupings" %}</span>
+    </a>
+
+    <a class="th-tree-stat-card" href="{% url 'trees:place.index' tree.slug %}">
+        <span class="th-tree-stat-label">{% trans "All Places" %}</span>
+        <span class="th-tree-stat-value">{{places_count}}</span>
+        <span class="th-tree-stat-sub">
+            {% if places_count %}
+                {{mapped_places_count}} {% trans "mapped" %}
+            {% else %}
+                {% trans "Gazetteer & maps" %}
+            {% endif %}
+        </span>
+    </a>
+
+    <a class="th-tree-stat-card" href="{% url 'trees:citation.index' tree.slug %}">
+        <span class="th-tree-stat-label">{% trans "All Citations" %}</span>
+        <span class="th-tree-stat-value">{{citations_count}}</span>
+        <span class="th-tree-stat-sub">{% trans "Records & transcriptions" %}</span>
+    </a>
+
+    <a class="th-tree-stat-card" href="{% url 'trees:source.index' tree.slug %}">
+        <span class="th-tree-stat-label">{% trans "All Sources" %}</span>
+        <span class="th-tree-stat-value">{{sources_count}}</span>
+        <span class="th-tree-stat-sub">{% trans "Registers & archives" %}</span>
+    </a>
+
+    <a class="th-tree-stat-card th-tree-stat-card-accent" href="{% url 'trees:tree.search' tree.slug %}">
+        <span class="th-tree-stat-label">{% trans "Search" %}</span>
+        <span class="th-tree-stat-value">&rarr;</span>
+        <span class="th-tree-stat-sub">{% trans "Full-text archive search" %}</span>
+    </a>
+</section>
+
+<div class="th-cite-grid th-tree-overview-grid">
+    <section class="th-cite-card" aria-label="{% trans 'Tree Details' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Tree Details" %}</h2>
+        </div>
+        <dl class="th-cite-dl">
+            <dt>{% trans "Owner" %}</dt>
+            <dd>{{tree.owner.username}}</dd>
+
+            <dt>{% trans "Visibility" %}</dt>
+            <dd><span class="th-cite-meta-pill">{{tree.visibility_label}}</span></dd>
+
+            <dt>{% trans "Subtree Scope" %}</dt>
+            <dd>{{tree.root_scope_label}}</dd>
+
+            {% if root_person %}
+                <dt>{% trans "Root Person" %}</dt>
+                <dd>
+                    {% gender_mini root_person %}
+                    <a href="{{root_person.get_absolute_url}}"><strong>{{root_person.name}}</strong></a>
+                    {% if root_person.year_range and root_person.year_range != '?-?' %}
+                        <span class="text-muted">({{root_person.year_range}})</span>
+                    {% endif %}
+                </dd>
+            {% endif %}
+
+            {% if me_person %}
+                <dt>{% trans "Me" %}</dt>
+                <dd>
+                    {% gender_mini me_person %}
+                    <a href="{{me_person.get_absolute_url}}"><strong>{{me_person.name}}</strong></a>
+                    {% if me_person.year_range and me_person.year_range != '?-?' %}
+                        <span class="text-muted">({{me_person.year_range}})</span>
+                    {% endif %}
+                </dd>
+            {% endif %}
+
+            <dt>{% trans "Date Created" %}</dt>
+            <dd>{{tree.date_created|trees_datetime}}</dd>
+
+            <dt>{% trans "Date Modified" %}</dt>
+            <dd>{{tree.date_modified|trees_datetime}}</dd>
+        </dl>
+    </section>
+
+    <section class="th-cite-card" aria-label="{% trans 'Visualizations' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Visualizations" %}</h2>
+        </div>
+        <div class="th-tree-viz-grid">
+            <a class="th-tree-viz-link" href="{{tree.get_fan_url}}">
+                <span class="th-tree-viz-name">{% trans "Fan Chart" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Radial pedigree & color modes" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_hourglass_url}}">
+                <span class="th-tree-viz-name">{% trans "Hourglass Chart" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Ancestors & descendants" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_descendants_url}}">
+                <span class="th-tree-viz-name">{% trans "Descendant Tree" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Collapsible family branches" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_map_url}}">
+                <span class="th-tree-viz-name">{% trans "Ancestor Map" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Historical atlas & migrations" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_timeline_url}}">
+                <span class="th-tree-viz-name">{% trans "Lifespan Timeline" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Overlapping generations" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_completeness_url}}">
+                <span class="th-tree-viz-name">{% trans "Pedigree Completeness" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Brick walls & coverage" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_evidence_url}}">
+                <span class="th-tree-viz-name">{% trans "Evidence Heatmap" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Documentation coverage" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_origin_flow_url}}">
+                <span class="th-tree-viz-name">{% trans "Origin Flow" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Surname & regional Sankey" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_migrations_url}}">
+                <span class="th-tree-viz-name">{% trans "Village Network" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Inter-village movement" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_constellation_url}}">
+                <span class="th-tree-viz-name">{% trans "Family Constellation" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Force-directed cluster graph" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_time_machine_url}}">
+                <span class="th-tree-viz-name">{% trans "Time Machine" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Living-family year scrubber" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_stripes_url}}">
+                <span class="th-tree-viz-name">{% trans "Lineage Stripes" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Ancestral stratigraphy tapestry" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_relation_url}}">
+                <span class="th-tree-viz-name">{% trans "Relationship Finder" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Compare any two people" %}</span>
+            </a>
+            <a class="th-tree-viz-link" href="{{tree.get_audit_url}}">
+                <span class="th-tree-viz-name">{% trans "Research Audit" %}</span>
+                <span class="th-tree-viz-desc">{% trans "Consistency &amp; gap checks" %}</span>
+            </a>
+        </div>
+    </section>
+</div>
+
+{% if root_person %}
+    <section class="th-tree-tafel-section" aria-label="{% trans 'Ahnentafel Ancestor List' %}">
+        <h2 class="th-tree-tafel-heading">{% trans "Ahnentafel" %} <span class="th-tree-tafel-root">{{root_person.name}}</span></h2>
+        {% tafel root_person include_private=can_view_private %}
+    </section>
+{% endif %}
+
+{% if all_people %}
+    <section class="th-cite-card th-tree-tafel-card mt-4" aria-label="{% trans 'All People in This Tree' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "All People" %} <span class="th-cite-count">{{people_count}}</span></h2>
+            <a href="{% url 'trees:person.index' tree.slug %}" class="small">{% trans "Browse Full Directory" %}</a>
+        </div>
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th class="th-col-num text-end">#</th>
+                        <th>{% trans "Person" %}</th>
+                        <th class="text-end">{% trans "Years" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in all_people %}
+                        {% cycle 'o' '' as prow silent %}
+                        <tr class="{{prow}}">
+                            <td class="th-col-num text-end small text-muted">{{forloop.counter}}.</td>
+                            <td>
+                                {% gender_mini p %}
+                                <a href="{{p.get_absolute_url}}"><strong>{{p.name}}</strong></a>
+                            </td>
+                            <td class="text-end text-nowrap small text-muted">
+                                {% if p.year_range and p.year_range != '?-?' %}{{p.year_range}}{% else %}&mdash;{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if all_people_truncated %}
+            <p class="small text-muted mt-2 mb-0">
+                {% blocktrans with shown=all_people|length total=people_count %}Showing first {{shown}} of {{total}} people.{% endblocktrans %}
+                <a href="{% url 'trees:person.index' tree.slug %}">{% trans "Browse all people" %}</a>
+            </p>
+        {% endif %}
+    </section>
+{% endif %}
+
+{% endblock %}

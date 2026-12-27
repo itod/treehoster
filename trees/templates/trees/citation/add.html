@@ -1,0 +1,13 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}Tree Hoster | {% trans "Add Citation" %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col">
+        <h2>{% trans "Add Citation" %}</h2>
+    </div>
+</div>
+{% include 'trees/citation/form.html' %}
+{% endblock %}

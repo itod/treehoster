@@ -1,0 +1,85 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Tag" %}: {{tag.display_label}}{% endblock %}
+{% block body-id %}tag-detail{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header th-cite-page-header">
+    <div class="th-cite-header-main">
+        <h1 class="viz-page-title">{{tag.display_label}}</h1>
+        <p class="viz-page-subtitle">
+            <code>{{tag.name}}</code>
+            {% if tag.group %} &middot; <span>{{tag.group.name}}</span>{% endif %}
+            &middot; <span>{{memberships|length}} {% if memberships|length == 1 %}{% trans "person" %}{% else %}{% trans "people" %}{% endif %}</span>
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{% url 'trees:tree.fan' tree.slug %}?color=tag:{{tag.slug}}" class="btn btn-primary btn-sm">{% trans "View on Fan Chart" %}</a>
+        {% if tag.group and tag.group.is_exclusive %}
+            <a href="{{tag.group.get_fan_url}}" class="btn btn-secondary btn-sm">{% trans "View Group on Fan Chart" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="th-cite-grid">
+    <section id="detail-col" class="th-cite-card" aria-label="{% trans 'Tag Details' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Tag Details" %}</h2>
+        </div>
+        <dl class="th-cite-dl">
+            <dt>{% trans "Tag Name" %}</dt>
+            <dd><code>{{tag.name}}</code></dd>
+
+            {% if tag.label %}
+                <dt>{% trans "Label" %}</dt>
+                <dd>{{tag.label}}</dd>
+            {% endif %}
+
+            {% if tag.group %}
+                <dt>{% trans "Tag Group" %}</dt>
+                <dd>
+                    {{tag.group.name}}
+                    {% if tag.group.is_exclusive %}
+                        <span class="th-cite-meta-pill">{% trans "Exclusive" %}</span>
+                    {% endif %}
+                </dd>
+            {% endif %}
+
+            <dt>{% trans "Slug" %}</dt>
+            <dd><code>{{tag.slug}}</code></dd>
+
+            <dt>{% trans "Members" %}</dt>
+            <dd>{{memberships|length}}</dd>
+        </dl>
+    </section>
+
+    <section id="members-col" class="th-cite-card" aria-label="{% trans 'People with Tag' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "People with Tag" %} <span class="th-cite-count">{{memberships|length}}</span></h2>
+        </div>
+        {% if memberships %}
+            <div class="th-table-scroll">
+                <table class="table th-archival-table">
+                    <tbody>
+                        {% for membership in memberships %}
+                            {% cycle 'o' '' as rowclass silent %}
+                            <tr class="{{rowclass}}">
+                                <td class="th-col-num text-end text-muted small">{{forloop.counter}}.</td>
+                                <td>
+                                    {% gender_mini membership.person %}
+                                    <a href="{{membership.person.get_absolute_url}}">{{membership.person.tafel_repr}}</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted mb-0 th-cite-empty-note">{% trans "No people have this tag yet." %}</p>
+        {% endif %}
+    </section>
+</div>
+
+{% endblock %}

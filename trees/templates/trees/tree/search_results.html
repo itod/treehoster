@@ -1,0 +1,364 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% if query %}{% trans "Search" %}: {{query}} | {{tree.name}}{% else %}{% trans "Search" %}: {{tree.name}}{% endif %}{% endblock %}
+{% block body-id %}tree-search{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Search" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{tree.get_absolute_url}}">{{tree.name}}</a>
+            {% if query and not query_too_short %}
+                &middot;
+                {% if total_count == 1 %}
+                    {% trans "1 matching record" %}
+                {% else %}
+                    {{total_count}} {% trans "matching records" %}
+                {% endif %}
+            {% elif index_total_all %}
+                &middot; {{index_total_all}} {% trans "indexed records" %}
+            {% endif %}
+        </p>
+        {% if viewable_trees|length > 1 %}
+            <div class="th-search-tree-switch" aria-label="{% trans 'Search another tree' %}">
+                <span>{% trans "Also search:" %}</span>
+                {% for vt in viewable_trees %}
+                    {% if vt.id != tree.id %}
+                        <a class="th-search-tree-pill" href="{% url 'trees:tree.search' vt.slug %}{% if query %}?q={{query|urlencode}}{% endif %}">{{vt.name}}</a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" action="{% url 'trees:tree.search' tree.slug %}" class="th-search-panel" role="search">
+    {% if active_type and active_type != 'all' %}
+        <input type="hidden" name="type" value="{{active_type}}"/>
+    {% endif %}
+    <div class="th-search-input-row">
+        <div class="th-search-input-wrap">
+            <svg class="th-search-input-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="10.8" y1="10.8" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <input
+                type="search"
+                id="th-search-query"
+                name="q"
+                value="{{query}}"
+                class="form-control th-search-main-input"
+                placeholder="{% trans 'Search names, citation transcriptions, places, events, sources, stories…' %}"
+                aria-label="{% trans 'Search query' %}"
+                autocomplete="off"
+                {% if not query %}autofocus{% endif %}
+            />
+        </div>
+        <button type="submit" class="btn btn-primary">{% trans "Search" %}</button>
+        {% if query %}
+            <a href="{% url 'trees:tree.search' tree.slug %}" class="btn btn-secondary">{% trans "Clear" %}</a>
+        {% endif %}
+    </div>
+
+    <details class="th-search-filters-details"{% if has_active_filters %} open{% endif %}>
+        <summary class="th-search-filters-summary">
+            <span>{% trans "Filters & Search Tips" %}</span>
+            {% if has_active_filters %}
+                <span class="th-search-active-dot">{% trans "Active" %}</span>
+            {% endif %}
+        </summary>
+        <div class="th-search-filters-body">
+            <div class="th-search-filter-grid">
+                <div class="th-search-filter-field">
+                    <label for="th-filter-year-from">{% trans "Year From" %}</label>
+                    <input type="number" id="th-filter-year-from" name="year_from" value="{{year_from}}" min="1000" max="2100" placeholder="1750" class="form-control form-control-sm"/>
+                </div>
+                <div class="th-search-filter-field">
+                    <label for="th-filter-year-to">{% trans "Year To" %}</label>
+                    <input type="number" id="th-filter-year-to" name="year_to" value="{{year_to}}" min="1000" max="2100" placeholder="1950" class="form-control form-control-sm"/>
+                </div>
+                {% if available_languages %}
+                    <div class="th-search-filter-field">
+                        <label for="th-filter-lang">{% trans "Transcription Language" %}</label>
+                        <select id="th-filter-lang" name="lang" class="form-select form-select-sm">
+                            <option value="">{% trans "Any language" %}</option>
+                            {% for lang in available_languages %}
+                                <option value="{{lang.code}}"{% if language == lang.code %} selected{% endif %}>{{lang.name}}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+                <div class="th-search-filter-field">
+                    <label for="th-filter-sort">{% trans "Sort By" %}</label>
+                    <select id="th-filter-sort" name="sort" class="form-select form-select-sm">
+                        <option value="relevance"{% if active_sort == 'relevance' %} selected{% endif %}>{% trans "Relevance" %}</option>
+                        <option value="date_asc"{% if active_sort == 'date_asc' %} selected{% endif %}>{% trans "Date (oldest first)" %}</option>
+                        <option value="date_desc"{% if active_sort == 'date_desc' %} selected{% endif %}>{% trans "Date (newest first)" %}</option>
+                        <option value="title"{% if active_sort == 'title' %} selected{% endif %}>{% trans "Title / Name (A–Z)" %}</option>
+                    </select>
+                </div>
+                <div class="th-search-filter-actions">
+                    <button type="submit" class="btn btn-primary btn-sm">{% trans "Apply" %}</button>
+                    {% if has_active_filters %}
+                        <a href="{{clear_filters_qs|default:'?'}}" class="btn btn-secondary btn-sm">{% trans "Reset Filters" %}</a>
+                    {% endif %}
+                </div>
+            </div>
+            <p class="th-search-tips mb-0">
+                <strong>{% trans "Tips:" %}</strong>
+                {% trans 'Use quotes for exact phrases' %} (<code>"baptism register"</code>),
+                <code>-word</code> {% trans 'to exclude a term' %},
+                <code>OR</code> {% trans 'for alternatives' %}.
+                {% trans 'Umlauts, accents, and ß/ss are matched automatically (e.g. Müller / Muller / Mueller).' %}
+            </p>
+        </div>
+    </details>
+</form>
+
+{% if query %}
+    {% if query_too_short %}
+        <div class="viz-section th-search-empty">
+            <p class="mb-0">{% trans "Please enter at least 2 characters to search." %}</p>
+        </div>
+    {% else %}
+        <nav class="th-search-tabs" aria-label="{% trans 'Filter search results by category' %}">
+            {% for tab in tabs %}
+                <a
+                    href="{% url 'trees:tree.search' tree.slug %}{{tab.qs}}"
+                    class="th-search-tab{% if tab.active %} is-active{% endif %}{% if tab.count == 0 and not tab.active %} is-empty{% endif %}"
+                    {% if tab.active %}aria-current="page"{% endif %}
+                >
+                    <span class="th-search-tab-label">{{tab.label}}</span>
+                    <span class="th-search-tab-count">{{tab.count}}</span>
+                </a>
+            {% endfor %}
+        </nav>
+
+        {% if results %}
+            <div class="th-search-summary-bar">
+                <span>
+                    {% if page_obj.paginator.num_pages > 1 %}
+                        {% blocktrans with start=page_obj.start_index end=page_obj.end_index total=filtered_count %}Showing {{start}}–{{end}} of {{total}} results{% endblocktrans %}
+                    {% elif filtered_count == 1 %}
+                        {% trans "Showing 1 result" %}
+                    {% else %}
+                        {% blocktrans with total=filtered_count %}Showing {{total}} results{% endblocktrans %}
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="th-search-results-list">
+                {% for item in results %}
+                    <article class="th-search-card th-search-card-{{item.entity_type}}">
+                        <div class="th-search-card-head">
+                            <span class="th-search-badge th-search-badge-{{item.entity_type}}">{{item.type_label}}</span>
+                            {% if item.is_private %}
+                                <span class="th-search-badge th-search-badge-private">{{item.visibility_label|default:"Private"}}</span>
+                            {% endif %}
+
+                            {% if item.entity_type == 'person' %}
+                                <span class="th-search-card-title">
+                                    {% gender_mini item.object %}
+                                    <a href="{{item.url}}">{{item.title_html}}</a>
+                                    {% if item.object.year_range and item.object.year_range != '?-?' %}
+                                        <span class="th-search-years">({{item.object.year_range}})</span>
+                                    {% endif %}
+                                </span>
+                            {% elif item.entity_type == 'event' %}
+                                <span class="th-search-card-title">
+                                    <a href="{{item.url}}">{{item.title_html}}</a>
+                                    {% if item.object.is_person_event %}
+                                        &mdash; {% gender_mini item.object.person %}
+                                        <a href="{{item.object.person.get_absolute_url}}">{{item.object.person.name}}</a>
+                                        {% if item.object.person.year_range and item.object.person.year_range != '?-?' %}
+                                            <span class="th-search-years">({{item.object.person.year_range}})</span>
+                                        {% endif %}
+                                    {% elif item.object.family and item.object.family.parents %}
+                                        &mdash;
+                                        {% for parent in item.object.family.parents %}
+                                            {% gender_mini parent.person %}
+                                            <a href="{{parent.person.get_absolute_url}}">{{parent.person.name}}</a>{% if not forloop.last %} &amp; {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                    {% if item.object.is_alternate %} <em class="text-muted small">({% trans "Alternate" %})</em>{% endif %}
+                                </span>
+                            {% else %}
+                                <a class="th-search-card-title" href="{{item.url}}">{{item.title_html}}</a>
+                            {% endif %}
+
+                            {% if item.entity_type == 'citation' %}
+                                <span class="th-search-card-pills">
+                                    {% for lang_short in item.languages %}
+                                        <span class="th-search-pill">{{lang_short}}</span>
+                                    {% endfor %}
+                                    {% if item.image_count %}
+                                        <span class="th-search-pill" title="{% trans 'Scan images attached' %}">{{item.image_count}} {% if item.image_count == 1 %}{% trans "scan" %}{% else %}{% trans "scans" %}{% endif %}</span>
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        {% if item.entity_type == 'person' %}
+                            {% if item.subtitle_html %}
+                                <div class="th-search-card-meta">{{item.subtitle_html}}</div>
+                            {% endif %}
+                            <div class="th-search-card-actions">
+                                <a href="{{item.object.get_absolute_url}}">{% trans "Profile" %}</a>
+                                &middot; <a href="{{item.object.get_fan_url}}">{% trans "Fan Chart" %}</a>
+                                &middot; <a href="{{item.object.get_map_url}}">{% trans "Map" %}</a>
+                            </div>
+
+                        {% elif item.entity_type == 'citation' %}
+                            <div class="th-search-card-meta">
+                                {% if item.object.label %}
+                                    <a href="{{item.object.source.get_absolute_url}}">{{item.source_name_html}}</a>
+                                    {% if item.locator_html or item.object.date_text or item.matched_langs %} &middot; {% endif %}
+                                {% else %}
+                                    <a href="{{item.object.source.get_absolute_url}}">{% trans "Source" %}</a>
+                                    {% if item.locator_html or item.object.date_text or item.matched_langs %} &middot; {% endif %}
+                                {% endif %}
+                                {% if item.locator_html %}{{item.locator_html}}{% if item.object.date_text or item.matched_langs %} &middot; {% endif %}{% endif %}
+                                {% if item.object.date_text %}{{item.object.date_text}}{% if item.matched_langs %} &middot; {% endif %}{% endif %}
+                                {% if item.matched_langs %}
+                                    <span class="th-search-matched-lang">{% trans "Matched in" %} {{item.matched_langs|join:", "}}</span>
+                                {% endif %}
+                            </div>
+                            {% if item.snippet_html %}
+                                <p class="th-search-snippet">{{item.snippet_html}}</p>
+                            {% endif %}
+                            {% if item.linked_people %}
+                                <div class="th-search-linked-people">
+                                    <span class="text-muted small">{% trans "People:" %}</span>
+                                    {% for p in item.linked_people %}
+                                        <a class="th-search-person-chip" href="{{p.get_absolute_url}}">{% gender_mini p %} {{p.name}}</a>
+                                    {% endfor %}
+                                    {% if item.extra_people_count %}
+                                        <span class="text-muted small">+{{item.extra_people_count}} {% trans "more" %}</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+
+                        {% elif item.entity_type == 'event' %}
+                            <div class="th-search-card-meta">
+                                {% if item.date_html %}<span>{{item.date_html}}</span>{% endif %}
+                                {% if item.date_html and item.object.location %} &middot; {% endif %}
+                                {% if item.object.location %}
+                                    <a href="{% url 'trees:location.detail' tree.slug item.object.location %}">{{item.location_html}}</a>
+                                {% endif %}
+                                {% if can_edit %}
+                                    &middot; <a href="{{item.object.get_change_url}}">{% trans "Edit" %}</a>
+                                {% endif %}
+                            </div>
+                            {% if item.snippet_html %}
+                                <p class="th-search-snippet">{{item.snippet_html}}</p>
+                            {% endif %}
+
+                        {% elif item.entity_type == 'place' %}
+                            <div class="th-search-card-meta">
+                                {% if item.subtitle_html %}{{item.subtitle_html}} &middot; {% endif %}
+                                {{item.object.event_count}} {% if item.object.event_count == 1 %}{% trans "event" %}{% else %}{% trans "events" %}{% endif %}
+                                {% if item.object.has_coords %}
+                                    &middot; <a href="{{item.object.get_map_url}}">{% trans "View on Map" %}</a>
+                                {% endif %}
+                            </div>
+                            {% if item.snippet_html %}
+                                <p class="th-search-snippet">{{item.snippet_html}}</p>
+                            {% endif %}
+
+                        {% elif item.entity_type == 'source' %}
+                            <div class="th-search-card-meta">
+                                {% if item.subtitle_html %}{{item.subtitle_html}} &middot; {% endif %}
+                                {{item.object.citation_count}} {% if item.object.citation_count == 1 %}{% trans "citation" %}{% else %}{% trans "citations" %}{% endif %}
+                            </div>
+                            {% if item.snippet_html %}
+                                <p class="th-search-snippet">{{item.snippet_html}}</p>
+                            {% endif %}
+
+                        {% elif item.entity_type == 'page' %}
+                            <div class="th-search-card-meta">
+                                {% if item.object.pub_date %}{{item.object.pub_date|date:"F j, Y"}}{% endif %}
+                                {% if item.object.pub_date and item.subtitle_html %} &middot; {% endif %}
+                                {% if item.subtitle_html %}{{item.subtitle_html}}{% endif %}
+                            </div>
+                            {% if item.snippet_html %}
+                                <p class="th-search-snippet">{{item.snippet_html}}</p>
+                            {% endif %}
+
+                        {% elif item.entity_type == 'tag' %}
+                            <div class="th-search-card-meta">
+                                {% if item.subtitle_html %}{{item.subtitle_html}} &middot; {% endif %}
+                                {{item.object.member_count}} {% if item.object.member_count == 1 %}{% trans "person" %}{% else %}{% trans "people" %}{% endif %}
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+
+            {% if pagination_links %}
+                <nav class="th-search-pagination" aria-label="{% trans 'Search results pagination' %}">
+                    {% if prev_qs %}
+                        <a class="btn btn-secondary btn-sm" href="{% url 'trees:tree.search' tree.slug %}{{prev_qs}}">&larr; {% trans "Previous" %}</a>
+                    {% else %}
+                        <span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">&larr; {% trans "Previous" %}</span>
+                    {% endif %}
+
+                    <div class="th-search-page-numbers">
+                        {% for link in pagination_links %}
+                            {% if link.ellipsis %}
+                                <span class="th-search-page-ellipsis">&hellip;</span>
+                            {% elif link.active %}
+                                <span class="th-search-page-num is-active" aria-current="page">{{link.number}}</span>
+                            {% else %}
+                                <a class="th-search-page-num" href="{% url 'trees:tree.search' tree.slug %}{{link.qs}}">{{link.number}}</a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    {% if next_qs %}
+                        <a class="btn btn-secondary btn-sm" href="{% url 'trees:tree.search' tree.slug %}{{next_qs}}">{% trans "Next" %} &rarr;</a>
+                    {% else %}
+                        <span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">{% trans "Next" %} &rarr;</span>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="viz-section th-search-empty">
+                <h3>{% trans "No matching records found" %}</h3>
+                <p class="text-muted">
+                    {% blocktrans with q=query %}No results matched "{{q}}"{% endblocktrans %}{% if active_type != 'all' %} {% trans "in this category" %}{% endif %}.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if active_type != 'all' and total_count > 0 %}
+                        <a href="{% url 'trees:tree.search' tree.slug %}?q={{query|urlencode}}" class="btn btn-primary btn-sm">
+                            {% blocktrans with n=total_count %}View {{n}} match(es) across all categories{% endblocktrans %}
+                        </a>
+                    {% endif %}
+                    {% if has_active_filters %}
+                        <a href="{{clear_filters_qs|default:'?'}}" class="btn btn-secondary btn-sm">{% trans "Clear filters" %}</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+{% else %}
+    <div class="viz-section th-search-welcome">
+        <h2 class="h4 mb-2">{% trans "Full-Text Archive Search" %}</h2>
+        <p class="text-muted mb-3">
+            {% trans "Search across every person, parish register transcription, source, event, village, story, and tag in one place." %}
+        </p>
+        <div class="th-search-index-stats">
+            {% if index_totals.person %}<span class="th-search-stat-chip"><strong>{{index_totals.person}}</strong> {% trans "People" %}</span>{% endif %}
+            {% if index_totals.citation %}<span class="th-search-stat-chip"><strong>{{index_totals.citation}}</strong> {% trans "Citations & Transcriptions" %}</span>{% endif %}
+            {% if index_totals.event %}<span class="th-search-stat-chip"><strong>{{index_totals.event}}</strong> {% trans "Events" %}</span>{% endif %}
+            {% if index_totals.place %}<span class="th-search-stat-chip"><strong>{{index_totals.place}}</strong> {% trans "Places" %}</span>{% endif %}
+            {% if index_totals.source %}<span class="th-search-stat-chip"><strong>{{index_totals.source}}</strong> {% trans "Sources" %}</span>{% endif %}
+            {% if index_totals.page %}<span class="th-search-stat-chip"><strong>{{index_totals.page}}</strong> {% trans "Stories" %}</span>{% endif %}
+            {% if index_totals.tag %}<span class="th-search-stat-chip"><strong>{{index_totals.tag}}</strong> {% trans "Tags" %}</span>{% endif %}
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

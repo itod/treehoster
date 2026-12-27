@@ -1,0 +1,46 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Site Settings" %}{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col d-flex justify-content-between align-items-center">
+        <h2>{% trans "Site Settings" %}</h2>
+        <div>
+            <a href="{% url 'trees:site.menu' %}" class="btn btn-sm btn-outline-secondary">{% trans "Main Menu" %}</a>
+            <a href="{% url 'trees:page.index' %}" class="btn btn-sm btn-outline-secondary">{% trans "Pages" %}</a>
+            <a href="{% url 'trees:page_image.index' %}" class="btn btn-sm btn-outline-secondary">{% trans "Images" %}</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <form method="post">
+            {% csrf_token %}
+            {{site_form.non_field_errors}}
+            {% for field in site_form %}
+                <div class="mb-3">
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                        <div class="form-check">
+                            {{field}}
+                            <label class="form-check-label fw-bold" for="{{field.id_for_label}}">{{field.label}}</label>
+                        </div>
+                    {% else %}
+                        <label class="form-label fw-bold" for="{{field.id_for_label}}">{{field.label}}</label>
+                        {{field}}
+                    {% endif %}
+                    {% if field.help_text %}
+                        <div class="form-text">{{field.help_text}}</div>
+                    {% endif %}
+                    {% if field.errors %}
+                        <div class="text-danger small">{{field.errors}}</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">{% trans "Save Settings" %}</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

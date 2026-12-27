@@ -1,0 +1,116 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Event" %}: {{event.name}}{% endblock %}
+{% block body-id %}event-detail{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header th-cite-page-header">
+    <div class="th-cite-header-main">
+        <h1 class="viz-page-title">
+            {{event.event_type.name}}{% if event.is_alternate %} <small class="text-muted">({% trans "Alternate" %})</small>{% endif %}
+        </h1>
+        <p class="viz-page-subtitle">
+            {% if event.date_text %}<span>{{event.date_text}}</span>{% endif %}
+            {% if event.date_text and event.location %} &middot; {% endif %}
+            {% if event.location %}
+                <a href="{% url 'trees:location.detail' tree.slug event.location %}">{{event.location}}</a>
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{event.subject_url}}" role="button" class="btn btn-secondary btn-sm">{% trans "Back" %}</a>
+        {% if can_edit %}
+            <a href="{% url 'trees:event_citation.add' tree.slug event.id %}" role="button" class="btn btn-success btn-sm">{% trans "Link Citation" %}</a>
+            <a href="{% url 'trees:event.change' tree.slug event.id %}" role="button" class="btn btn-primary btn-sm">{% trans "Edit Event" %}</a>
+            <a href="{% url 'trees:event.delete' tree.slug event.id %}" role="button" class="btn btn-danger btn-sm">{% trans "Delete Event" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="{% if members %}th-cite-grid{% endif %} mb-4">
+    <section class="th-cite-card" aria-label="{% trans 'Event Details' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Event Details" %}</h2>
+        </div>
+        <dl class="th-cite-dl">
+            <dt>{% trans "Tree" %}</dt>
+            <dd><a href="{{tree.get_absolute_url}}">{{tree.name}}</a></dd>
+
+            {% if person %}
+                <dt>{% trans "Person" %}</dt>
+                <dd>{% gender_mini person %} <a href="{{person.get_absolute_url}}"><strong>{{person.name}}</strong></a>{% if person.year_range and person.year_range != '?-?' %} <span class="text-muted">({{person.year_range}})</span>{% endif %}</dd>
+            {% endif %}
+
+            {% if family %}
+                <dt>{% trans "Family" %}</dt>
+                <dd><a href="{{family.get_absolute_url}}"><strong>{{family.name}}</strong></a></dd>
+            {% endif %}
+
+            <dt>{% trans "Type" %}</dt>
+            <dd><span class="th-cite-meta-pill">{{event.event_type.name}}</span></dd>
+
+            {% if event.date_text %}
+                <dt>{% trans "Date" %}</dt>
+                <dd>
+                    {{event.date_text}}
+                    {% if event.date %}
+                        <span class="text-muted small">({{event.date|trees_date}})</span>
+                    {% endif %}
+                </dd>
+            {% elif event.date %}
+                <dt>{% trans "Date" %}</dt>
+                <dd>{{event.date|trees_date}}</dd>
+            {% endif %}
+
+            {% if event.location %}
+                <dt>{% trans "Location" %}</dt>
+                <dd><a href="{% url 'trees:location.detail' tree.slug event.location %}">{{event.location}}</a></dd>
+            {% endif %}
+
+            {% if event.description %}
+                <dt>{% trans "Description" %}</dt>
+                <dd>{{event.description}}</dd>
+            {% endif %}
+        </dl>
+    </section>
+
+    {% if members %}
+        <section class="th-cite-card" aria-label="{% trans 'Family Members' %}">
+            <div class="th-cite-card-head">
+                <h2>{% trans "Family Members" %} <span class="th-cite-count">{{members|length}}</span></h2>
+            </div>
+            <ul class="th-cite-link-list">
+                {% for membership in members %}
+                    <li class="th-cite-link-item">
+                        <div class="th-cite-link-main">
+                            {% gender_mini membership.person %}
+                            <a href="{{membership.person.get_absolute_url}}"><strong>{{membership.person.name}}</strong></a>
+                            {% if membership.person.year_range and membership.person.year_range != '?-?' %}
+                                <span class="text-muted">({{membership.person.year_range}})</span>
+                            {% endif %}
+                        </div>
+                        <span class="th-cite-meta-pill">{{membership.role.name}}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+</div>
+
+{% if event.event_citations %}
+    <section class="th-cite-card" aria-label="{% trans 'Citations' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Citations" %} <span class="th-cite-count">{{event.event_citations|length}}</span></h2>
+            {% if can_edit %}
+                <a class="add-edit-link" href="{% url 'trees:event_citation.add' tree.slug event.id %}">{% trans "Link Citation" %}</a>
+            {% endif %}
+        </div>
+        {% for link in event.event_citations %}
+            {% include 'trees/event_cite.html' with citation=link.citation link=link %}
+        {% endfor %}
+    </section>
+{% endif %}
+
+{% endblock %}

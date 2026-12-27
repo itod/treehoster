@@ -1,0 +1,47 @@
+[
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "!",
+    "last_login": null,
+    "is_superuser": true,
+    "first_name": "Admin",
+    "last_name": "User",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2024-01-01T00:00:00Z",
+    "username": "admin",
+    "email": "admin@example.com",
+    "groups": [
+      [
+        "All Users"
+      ],
+      [
+        "Superusers"
+      ]
+    ],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "!",
+    "last_login": null,
+    "is_superuser": false,
+    "first_name": "Demo",
+    "last_name": "Viewer",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2024-01-01T00:00:00Z",
+    "username": "demo",
+    "email": "demo@example.com",
+    "groups": [
+      [
+        "All Users"
+      ]
+    ],
+    "user_permissions": []
+  }
+}
+]

@@ -1,0 +1,23 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Logged Out" %}{% endblock %}
+{% block body-id %}logged-out{% endblock %}
+
+{% block content %}
+<div class="th-auth-wrap">
+    <section class="th-auth-card" aria-labelledby="auth-logout-title">
+        <header class="th-auth-header">
+            <h1 id="auth-logout-title" class="th-auth-title">{% trans "Logged Out" %}</h1>
+            <p class="th-auth-subtitle">{% trans "You have been signed out of your account." %}</p>
+        </header>
+
+        <div class="th-auth-actions">
+            {% if enable_login %}
+                <a href="{% url 'login' %}" class="btn btn-primary">{% trans "Log In Again" %}</a>
+            {% endif %}
+            <a href="{% url 'trees:home' %}" class="btn btn-secondary">{% trans "Return Home" %}</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

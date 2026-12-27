@@ -1,0 +1,162 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Fan Chart" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-fan{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=3" defer></script>
+<script type="text/javascript" src="{% static 'trees/fan.js' %}?v=3" defer></script>
+{% endblock %}
+
+{% block content %}
+{% if fan_data %}
+{{ fan_data|json_script:"fan-chart-data" }}
+
+<div id="fan-stage" class="fan-stage">
+    <canvas id="fan-canvas" aria-label="{% trans "Interactive Family Tree Fan Chart" %}"></canvas>
+
+    <!-- Top-left tree / root pill -->
+    <div class="fan-hud fan-hud-top-left">
+        <div class="fan-hud-pill fan-title-pill">
+            <a href="{{ tree.get_absolute_url }}" class="fan-tree-link">{{ tree.name }}</a>
+            <span class="fan-sep">&middot;</span>
+            {% if fan_data.root.url %}
+                <a href="{{ fan_data.root.url }}" class="fan-root-link">{{ fan_data.root.name }}</a>
+            {% else %}
+                <span class="fan-root-link">{{ fan_data.root.name }}</span>
+            {% endif %}
+            <span id="fan-count-badge" class="fan-count-badge"></span>
+            {% if not fan_data.is_root_person and fan_data.root_fan_url %}
+                <span class="fan-sep">&middot;</span>
+                <a href="{{ fan_data.root_fan_url }}" class="fan-home-reset">{% trans "Root Fan" %}</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Top-right search pill -->
+    <div class="fan-hud fan-hud-top-right">
+        <div class="fan-hud-pill fan-search-box">
+            <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="10.8" y1="10.8" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <input id="fan-search-input" type="search" placeholder="{% trans "Search ancestors…" %}" autocomplete="off" spellcheck="false" aria-label="{% trans "Search ancestors" %}"/>
+            <button type="button" id="fan-search-clear" class="fan-search-clear" title="{% trans "Clear search" %}" aria-label="{% trans "Clear search" %}" hidden>&times;</button>
+        </div>
+        <div id="fan-search-results" class="fan-search-results" hidden></div>
+    </div>
+
+    <!-- Hover tooltip pill -->
+    <div id="fan-tooltip" class="fan-tooltip" hidden></div>
+
+    <!-- Bottom-left Color Legend -->
+    <div id="fan-legend" class="fan-hud fan-legend" hidden>
+        <div class="fan-legend-header">
+            <span id="fan-legend-title" class="fan-legend-title">{% trans "Land of Birth" %}</span>
+            <button type="button" id="fan-shuffle-colors" class="fan-legend-shuffle" title="{% trans "Randomize colors" %}" aria-label="{% trans "Randomize colors" %}">&#8635;</button>
+        </div>
+        <div id="fan-legend-list" class="fan-legend-list"></div>
+        <div id="fan-legend-footer" class="fan-legend-footer" hidden></div>
+    </div>
+
+    <!-- Bottom floating toolbar -->
+    <div class="fan-hud fan-toolbar">
+        <!-- Color Type popup menu -->
+        <div class="fan-menu-wrap">
+            <button type="button" id="fan-color-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                    <circle cx="6" cy="6.2" r="1.1" fill="currentColor"/>
+                    <circle cx="10" cy="6.2" r="1.1" fill="currentColor"/>
+                    <circle cx="6.2" cy="10" r="1.1" fill="currentColor"/>
+                    <circle cx="10.2" cy="9.8" r="1.1" fill="currentColor"/>
+                </svg>
+                <span id="fan-color-label">{% trans "By Quadrant" %}</span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="fan-color-menu" class="fan-menu-popover" role="menu" hidden>
+                <button type="button" class="fan-menu-item is-active" role="menuitemradio" data-color="quadrant" aria-checked="true">
+                    <span>{% trans "By Quadrant" %}</span><span class="fan-menu-check">&#10003;</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Generations popup menu -->
+        <div class="fan-menu-wrap">
+            <button type="button" id="fan-gen-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M8 2L14 5.5L8 9L2 5.5L8 2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                    <path d="M2 8.5L8 12L14 8.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2 11.5L8 15L14 11.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="fan-gen-label"></span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="fan-gen-menu" class="fan-menu-popover" role="menu" hidden></div>
+        </div>
+
+        <!-- 4-option Angle popup menu -->
+        <div class="fan-menu-wrap">
+            <button type="button" id="fan-angle-btn" class="fan-hud-pill fan-hud-btn" aria-haspopup="menu" aria-expanded="false">
+                <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M2.5 11.5 A6.5 6.5 0 0 1 13.5 11.5 L8 13 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                </svg>
+                <span id="fan-angle-label">{% trans "Fan Chart (210°)" %}</span>
+                <span class="fan-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="fan-angle-menu" class="fan-menu-popover" role="menu" hidden>
+                <button type="button" class="fan-menu-item" role="menuitemradio" data-angle="180" aria-checked="false">
+                    <span>{% trans "Half Fan (180°)" %}</span><span class="fan-menu-check">&#10003;</span>
+                </button>
+                <button type="button" class="fan-menu-item is-active" role="menuitemradio" data-angle="210" aria-checked="true">
+                    <span>{% trans "Fan Chart (210°)" %}</span><span class="fan-menu-check">&#10003;</span>
+                </button>
+                <button type="button" class="fan-menu-item" role="menuitemradio" data-angle="270" aria-checked="false">
+                    <span>{% trans "Wide Fan (270°)" %}</span><span class="fan-menu-check">&#10003;</span>
+                </button>
+                <button type="button" class="fan-menu-item" role="menuitemradio" data-angle="360" aria-checked="false">
+                    <span>{% trans "Full Circle (360°)" %}</span><span class="fan-menu-check">&#10003;</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Zoom buttons -->
+        <div class="fan-hud-pill fan-zoom-group" role="group" aria-label="{% trans "Zoom controls" %}">
+            <button type="button" id="fan-zoom-out" class="fan-icon-btn" title="{% trans "Zoom out (-)" %}" aria-label="{% trans "Zoom out" %}">&minus;</button>
+            <button type="button" id="fan-zoom-fit" class="fan-zoom-pct" title="{% trans "Fit to screen (0)" %}">100%</button>
+            <button type="button" id="fan-zoom-in" class="fan-icon-btn" title="{% trans "Zoom in (+)" %}" aria-label="{% trans "Zoom in" %}">+</button>
+        </div>
+
+        <!-- Export PNG & Fullscreen -->
+        <button type="button" id="fan-export-btn" class="fan-hud-pill fan-hud-btn" title="{% trans "Download high-res PNG" %}">
+            <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M8 2v8M5 7l3 3 3-3M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>{% trans "PNG" %}</span>
+        </button>
+
+        <button type="button" id="fan-fullscreen-btn" class="fan-hud-pill fan-icon-btn" title="{% trans "Toggle fullscreen" %}" aria-label="{% trans "Toggle fullscreen" %}">
+            <svg class="fan-btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+{% else %}
+<div class="container my-4">
+    <h2>{% trans "Fan Chart" %}: {{ tree.name }}</h2>
+    <p>{% trans "This tree does not have a Root Person or Me Person set yet." %}</p>
+    <p>
+        <a href="{{ tree.get_absolute_url }}" class="btn btn-secondary">{% trans "Back to Tree" %}</a>
+        {% if is_owner %}
+            <a href="{% url 'trees:tree.change' tree.slug %}" class="btn btn-primary">{% trans "Edit Tree" %}</a>
+        {% endif %}
+        {% if can_edit %}
+            <a href="{% url 'trees:person.add' tree.slug %}" class="btn btn-success">{% trans "Add Person" %}</a>
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+{% endblock %}

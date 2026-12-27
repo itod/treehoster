@@ -1,0 +1,123 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Source" %}: {{source.name}}{% endblock %}
+{% block body-id %}source-detail{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header th-cite-page-header">
+    <div class="th-cite-header-main">
+        <h1 class="viz-page-title">{{source.name}}</h1>
+        <p class="viz-page-subtitle">
+            <span>{{source.source_type.name}}</span>
+            {% if source.location %} &middot; <span>{{source.location}}</span>{% endif %}
+            {% if source.date_text %} &middot; <span>{{source.date_text}}</span>{% endif %}
+            &middot; <span>{{citations|length}} {% if citations|length == 1 %}{% trans "citation" %}{% else %}{% trans "citations" %}{% endif %}</span>
+        </p>
+    </div>
+    {% if can_edit %}
+        <div class="viz-page-actions">
+            <a href="{% url 'trees:citation.add_for_source' tree.slug source.id %}" role="button" class="btn btn-success btn-sm">{% trans "Add Citation" %}</a>
+            <a href="{{source.get_change_url}}" role="button" class="btn btn-primary btn-sm">{% trans "Edit Source" %}</a>
+            <a href="{{source.get_delete_url}}" role="button" class="btn btn-danger btn-sm">{% trans "Delete Source" %}</a>
+        </div>
+    {% endif %}
+</div>
+
+<div class="th-cite-grid">
+    <section class="th-cite-card" aria-label="{% trans 'Source Details' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Source Details" %}</h2>
+        </div>
+        <dl class="th-cite-dl">
+            <dt>{% trans "Type" %}</dt>
+            <dd><span class="th-cite-meta-pill">{{source.source_type.name}}</span></dd>
+
+            {% if source.date_text %}
+                <dt>{% trans "Date" %}</dt>
+                <dd>{{source.date_text}}</dd>
+            {% endif %}
+
+            {% if source.location %}
+                <dt>{% trans "Location" %}</dt>
+                <dd>{{source.location}}</dd>
+            {% endif %}
+
+            {% if source.author %}
+                <dt>{% trans "Author / Agency" %}</dt>
+                <dd>{{source.author}}</dd>
+            {% endif %}
+
+            {% if source.repository %}
+                <dt>{% trans "Repository" %}</dt>
+                <dd>{{source.repository}}</dd>
+            {% endif %}
+
+            {% if source.call_number %}
+                <dt>{% trans "Call Number" %}</dt>
+                <dd class="th-cite-wrap-anywhere"><code>{{source.call_number}}</code></dd>
+            {% endif %}
+
+            {% if source.reference_url %}
+                <dt>{% trans "Reference URL" %}</dt>
+                <dd class="th-cite-wrap-anywhere">
+                    <a href="{{source.reference_url}}" target="_blank" rel="noopener">{{source.reference_url}}</a>
+                </dd>
+            {% endif %}
+
+            {% if source.description %}
+                <dt>{% trans "Description" %}</dt>
+                <dd>{{source.description}}</dd>
+            {% endif %}
+
+            {% if source.notes %}
+                <dt>{% trans "Notes" %}</dt>
+                <dd>{{source.notes|linebreaksbr}}</dd>
+            {% endif %}
+        </dl>
+    </section>
+
+    <section class="th-cite-card" aria-label="{% trans 'Citations' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Citations" %} <span class="th-cite-count">{{citations|length}}</span></h2>
+            {% if can_edit %}
+                <a class="add-edit-link" href="{% url 'trees:citation.add_for_source' tree.slug source.id %}">{% trans "Add Citation" %}</a>
+            {% endif %}
+        </div>
+        {% if citations %}
+            <div class="th-table-scroll">
+                <table class="table th-archival-table">
+                    <thead>
+                        <tr>
+                            <th class="th-col-num text-end">#</th>
+                            <th>{% trans "Citation" %}</th>
+                            <th class="text-end">{% trans "Date" %}</th>
+                            <th class="text-end">{% trans "Text" %}</th>
+                            <th class="text-end">{% trans "Scans" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for citation in citations %}
+                            {% cycle 'o' '' as rowclass silent %}
+                            <tr class="{{rowclass}}">
+                                <td class="th-col-num text-end text-muted small">{{forloop.counter}}.</td>
+                                <td>
+                                    <a href="{{citation.get_absolute_url}}"><strong>{{citation.display_title}}</strong></a>
+                                    {% if citation.locator %}<div class="small text-muted">{{citation.locator}}</div>{% endif %}
+                                </td>
+                                <td class="text-end text-nowrap small">{{citation.date_text|default_if_none:""}}</td>
+                                <td class="text-end text-nowrap">{{citation.transcription_count}}</td>
+                                <td class="text-end text-nowrap">{{citation.image_count}}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted mb-0 th-cite-empty-note">{% trans "No citations for this source yet." %}</p>
+        {% endif %}
+    </section>
+</div>
+
+{% endblock %}

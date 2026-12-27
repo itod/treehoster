@@ -1,0 +1,22 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Page Not Found" %}{% if website %} | {{website.title}}{% endif %}{% endblock %}
+{% block body-id %}error-404{% endblock %}
+
+{% block content %}
+<section class="th-error-card" aria-labelledby="error-heading">
+    <p class="th-error-code">404</p>
+    <h1 id="error-heading" class="th-error-title">{% trans "Page Not Found" %}</h1>
+    <p class="th-error-message">
+        {% trans "The page, person, or archival record you requested could not be found. It may have been moved or is not publicly available." %}
+    </p>
+    <div class="th-error-actions">
+        <a href="{% url 'trees:home' %}" class="btn btn-primary">{% trans "Return Home" %}</a>
+        {% if active_tree %}
+            <a href="{{active_tree.get_absolute_url}}" class="btn btn-outline-primary">{% trans "Explore Tree" %}</a>
+            <a href="{% url 'trees:tree.search' active_tree.slug %}" class="btn btn-outline-secondary">{% trans "Search Archive" %}</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

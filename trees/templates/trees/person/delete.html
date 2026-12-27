@@ -1,0 +1,24 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Delete Person" %}: {{person.name}}{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Delete Person" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>{% trans "Really delete" %} <strong><a href="{{person.get_absolute_url}}">{{person.name}}</a></strong>{% if person.year_range and person.year_range != '?-?' %} ({{person.year_range}}){% endif %}?</p>
+    <form method="post" action="" class="th-form-actions">
+        {% csrf_token %}
+        {{form}}
+        <button type="submit" name="submit" class="btn btn-danger">{% trans "Delete Person" %}</button>
+        <a href="{{person.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+
+{% endblock %}

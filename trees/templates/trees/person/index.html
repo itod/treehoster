@@ -1,0 +1,136 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "People" %}: {{tree.name}}{% endblock %}
+{% block body-id %}person-index{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "People" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{tree.get_absolute_url}}">{{tree.name}}</a>
+            &middot; {{total_count}} {% if total_count == 1 %}{% trans "person" %}{% else %}{% trans "people" %}{% endif %}
+            {% if has_active_filters %}
+                &middot; {% blocktrans with shown=filtered_count %}{{shown}} matching{% endblocktrans %}
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a class="btn btn-secondary btn-sm" href="{% url 'trees:tree.search' tree.slug %}?type=person">{% trans "Full-Text Search" %}</a>
+        {% if can_edit %}
+            <a class="btn btn-primary btn-sm" href="{% url 'trees:person.add' tree.slug %}">{% trans "Add Person" %}</a>
+        {% endif %}
+    </div>
+</div>
+
+<nav class="th-alpha-bar mb-2" aria-label="{% trans 'Filter people by surname initial' %}">
+    <a href="?letter=all{% if sort_by != 'surname' %}&amp;sort={{sort_by|urlencode}}{% endif %}{% if search_q %}&amp;q={{search_q|urlencode}}{% endif %}" class="th-alpha-pill{% if letter_filter == 'all' %} is-active{% endif %}"{% if letter_filter == 'all' %} aria-current="true"{% endif %}>
+        {% trans "All" %}
+    </a>
+    {% for item in alpha_letters %}
+        {% if item.count or item.active %}
+            <a href="?letter={{item.key|urlencode}}{% if sort_by != 'surname' %}&amp;sort={{sort_by|urlencode}}{% endif %}{% if search_q %}&amp;q={{search_q|urlencode}}{% endif %}" class="th-alpha-pill{% if item.active %} is-active{% endif %}" title="{{item.key}} ({{item.count}})"{% if item.active %} aria-current="true"{% endif %}>{{item.key}}</a>
+        {% else %}
+            <span class="th-alpha-pill is-empty" aria-disabled="true">{{item.key}}</span>
+        {% endif %}
+    {% endfor %}
+</nav>
+
+<form method="get" class="viz-controls-bar th-places-filter-bar mb-3">
+    <div class="small text-muted">
+        {% if paginator.count %}
+            {% blocktrans with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}Showing {{start}}–{{end}} of {{total}} people{% endblocktrans %}
+        {% else %}
+            {% trans "0 matching people" %}
+        {% endif %}
+    </div>
+
+    <div class="viz-ctrl-group th-index-filter-inputs">
+        {% if letter_filter != 'all' %}
+            <input type="hidden" name="letter" value="{{letter_filter}}"/>
+        {% endif %}
+        <select name="sort" class="form-select form-select-sm" aria-label="{% trans 'Sort people' %}">
+            <option value="surname"{% if sort_by == 'surname' %} selected{% endif %}>{% trans "Sort: Surname" %}</option>
+            <option value="given"{% if sort_by == 'given' %} selected{% endif %}>{% trans "Sort: Given Name" %}</option>
+            <option value="birth_asc"{% if sort_by == 'birth_asc' %} selected{% endif %}>{% trans "Sort: Birth Year (Oldest)" %}</option>
+            <option value="birth_desc"{% if sort_by == 'birth_desc' %} selected{% endif %}>{% trans "Sort: Birth Year (Newest)" %}</option>
+        </select>
+        <input type="search" name="q" value="{{search_q}}" class="form-control form-control-sm" placeholder="{% trans 'Filter by name…' %}" aria-label="{% trans 'Filter people by name' %}"/>
+        <button type="submit" class="btn btn-secondary btn-sm">{% trans "Apply" %}</button>
+        {% if has_active_filters or sort_by != 'surname' %}
+            <a href="{% url 'trees:person.index' tree.slug %}" class="btn btn-secondary btn-sm">{% trans "Clear" %}</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="th-cite-card">
+    <div class="th-table-scroll">
+        <table class="table th-archival-table">
+            <thead>
+                <tr>
+                    <th class="th-col-num text-end">#</th>
+                    <th>{% trans "Person" %}</th>
+                    <th class="text-end">{% trans "Years" %}</th>
+                    <th>{% trans "Birth Place" %}</th>
+                    <th>{% trans "Death Place" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in people_rows %}
+                    {% cycle 'o' '' as rowclass silent %}
+                    <tr class="{{rowclass}}">
+                        <td class="th-col-num text-end text-muted small">{{page_obj.start_index|add:forloop.counter0}}.</td>
+                        <td>
+                            {% gender_mini row.person %}
+                            <a href="{{row.person.get_absolute_url}}"><strong>{{row.person.name}}</strong></a>
+                            {% if row.person.visibility == 1 %}
+                                {% visibility_badge row.person %}
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap small text-muted">
+                            {% if row.person.year_range and row.person.year_range != '?-?' %}{{row.person.year_range}}{% else %}&mdash;{% endif %}
+                        </td>
+                        <td class="small text-muted">{{row.birth_place|default:"—"}}</td>
+                        <td class="small text-muted">{{row.death_place|default:"—"}}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-muted">{% trans "No people match the current filters." %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination_links %}
+        <nav class="th-search-pagination mt-3" aria-label="{% trans 'People pagination' %}">
+            {% if prev_qs %}
+                <a class="btn btn-secondary btn-sm" href="{% url 'trees:person.index' tree.slug %}{{prev_qs}}">&larr; {% trans "Previous" %}</a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">&larr; {% trans "Previous" %}</span>
+            {% endif %}
+
+            <div class="th-search-page-numbers">
+                {% for link in pagination_links %}
+                    {% if link.ellipsis %}
+                        <span class="th-search-page-ellipsis">&hellip;</span>
+                    {% elif link.active %}
+                        <span class="th-search-page-num is-active" aria-current="page">{{link.number}}</span>
+                    {% else %}
+                        <a class="th-search-page-num" href="{% url 'trees:person.index' tree.slug %}{{link.qs}}">{{link.number}}</a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            {% if next_qs %}
+                <a class="btn btn-secondary btn-sm" href="{% url 'trees:person.index' tree.slug %}{{next_qs}}">{% trans "Next" %} &rarr;</a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">{% trans "Next" %} &rarr;</span>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
+
+{% endblock %}

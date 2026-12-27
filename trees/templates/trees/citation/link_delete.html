@@ -1,0 +1,28 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Unlink Citation" %}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Unlink Citation" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>
+        {% trans "Remove link between" %}
+        <strong><a href="{{citation.get_absolute_url}}">{{citation.display_title}}</a></strong>
+        {% trans "and" %}
+        <strong>{{target_label}}</strong>?
+    </p>
+    <p class="text-muted small">{% trans "The Citation, Source, Transcriptions, and Images will not be deleted." %}</p>
+    <form method="post" action="" class="th-form-actions">
+        {% csrf_token %}
+        {{form}}
+        <button type="submit" name="submit" class="btn btn-danger">{% trans "Unlink" %}</button>
+        <a href="{{cancel_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+{% endblock %}

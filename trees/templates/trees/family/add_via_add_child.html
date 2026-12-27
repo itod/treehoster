@@ -1,0 +1,38 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Add" %} {{child_label}} | {{parent.name}}{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Add" %} {{child_label}} {% trans "for" %} {{parent.name}}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-form-card">
+    <form method="post" action="">
+        {% csrf_token %}
+        {% if membership_form.non_field_errors %}
+            <div class="alert alert-danger">{{membership_form.non_field_errors}}</div>
+        {% endif %}
+
+        <table class="table th-form-table">
+            <tbody>
+                <tr>
+                    <th>{% trans "Parent" %}</th>
+                    <td>{% gender_mini parent %} <a href="{{parent.get_absolute_url}}">{{parent.name}}</a></td>
+                </tr>
+                {{membership_form.as_table}}
+            </tbody>
+        </table>
+
+        <div class="th-form-actions">
+            <button type="submit" class="btn btn-primary" name="submit">{% trans "Next" %}</button>
+            <a href="{{parent.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

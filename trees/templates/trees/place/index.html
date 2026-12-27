@@ -1,0 +1,118 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Places" %}: {{tree.name}}{% endblock %}
+{% block body-id %}place-index{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Places Gazetteer" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            &middot; {{ total_count }} {% trans "places" %}
+            ({{ mapped_count }} {% trans "mapped" %}{% if unmapped_count %}, {{ unmapped_count }} {% trans "unmapped" %}{% endif %})
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{ tree.get_map_url }}" class="btn btn-primary btn-sm">{% trans "Open Ancestor Map" %}</a>
+        <a href="{{ tree.get_migrations_url }}" class="btn btn-secondary btn-sm">{% trans "Village Network" %}</a>
+    </div>
+</div>
+
+<form method="get" class="viz-controls-bar th-places-filter-bar">
+    <div class="th-places-pills" role="group" aria-label="{% trans "Filter by geocoding status" %}">
+        <a href="?status=all{% if search_q %}&amp;q={{ search_q|urlencode }}{% endif %}" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">
+            {% trans "All" %} ({{ total_count }})
+        </a>
+        <a href="?status=mapped{% if search_q %}&amp;q={{ search_q|urlencode }}{% endif %}" class="btn btn-sm {% if status_filter == 'mapped' %}btn-primary{% else %}btn-secondary{% endif %}">
+            {% trans "Mapped" %} ({{ mapped_count }})
+        </a>
+        <a href="?status=unmapped{% if search_q %}&amp;q={{ search_q|urlencode }}{% endif %}" class="btn btn-sm {% if status_filter == 'unmapped' %}btn-primary{% else %}btn-secondary{% endif %}">
+            {% trans "Unmapped" %} ({{ unmapped_count }})
+        </a>
+    </div>
+
+    <div class="viz-ctrl-group th-places-search">
+        <input type="hidden" name="status" value="{{ status_filter }}"/>
+        <input type="search" name="q" value="{{ search_q }}" class="form-control form-control-sm" placeholder="{% trans "Filter places…" %}" aria-label="{% trans "Filter places" %}"/>
+        <button type="submit" class="btn btn-secondary btn-sm">{% trans "Filter" %}</button>
+        {% if search_q %}
+            <a href="?status={{ status_filter }}" class="btn btn-secondary btn-sm">{% trans "Clear" %}</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if grouped_places %}
+    <div class="th-places-tree">
+        {% for country in grouped_places %}
+            <details class="th-country-group" open>
+                <summary class="th-country-summary">
+                    <span class="th-country-name">{{ country.name }}</span>
+                    <span class="th-place-stats">
+                        {{ country.total_count }} {% trans "places" %} &middot;
+                        {{ country.mapped_count }}/{{ country.total_count }} {% trans "mapped" %} &middot;
+                        {{ country.event_count }} {% trans "events" %}
+                    </span>
+                </summary>
+                <div class="th-country-body">
+                    {% for region in country.regions %}
+                        <div class="th-region-group">
+                            <h3 class="th-region-title">
+                                {{ region.name }}
+                                <span class="th-region-meta">({{ region.total_count }} {% trans "places" %}, {{ region.event_count }} {% trans "events" %})</span>
+                            </h3>
+                            <table class="table th-places-table">
+                                <thead>
+                                    <tr>
+                                        <th>{% trans "Place" %}</th>
+                                        <th>{% trans "Events" %}</th>
+                                        <th>{% trans "Coordinates" %}</th>
+                                        <th>{% trans "Actions" %}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for pl in region.places %}
+                                        <tr>
+                                            <td>
+                                                <a href="{{ pl.get_absolute_url }}"><strong>{{ pl.display_short }}</strong></a>
+                                                {% if pl.name != pl.display_short %}
+                                                    <div class="small text-muted">{{ pl.name }}</div>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ pl.event_count }}</td>
+                                            <td>
+                                                {% if pl.has_coords %}
+                                                    <span class="th-coord-badge th-coord-mapped" title="{{ pl.get_precision_display }} ({{ pl.geocode_source }})">
+                                                        {{ pl.latitude|floatformat:4 }}, {{ pl.longitude|floatformat:4 }}
+                                                    </span>
+                                                    <span class="small text-muted">{{ pl.get_precision_display }}</span>
+                                                {% else %}
+                                                    <span class="th-coord-badge th-coord-unmapped">{% trans "Unmapped" %}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="th-places-actions">
+                                                {% if pl.has_coords %}
+                                                    <a href="{{ pl.get_map_url }}">{% trans "Map" %}</a>
+                                                {% endif %}
+                                                {% if can_edit %}
+                                                    {% if pl.has_coords %} &middot; {% endif %}
+                                                    <a href="{{ pl.get_change_url }}">{% trans "Edit" %}</a>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endfor %}
+                </div>
+            </details>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="viz-section">
+        <p class="mb-0 text-muted">{% trans "No places match this filter." %}</p>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% load i18n %}
+
+<section class="th-cite-card th-form-card">
+    <form method="post" action="">
+        {% csrf_token %}
+        {% if event_form.non_field_errors %}
+            <div class="alert alert-danger">{{event_form.non_field_errors}}</div>
+        {% endif %}
+
+        <table class="table th-form-table">
+            <tbody>
+                <tr>
+                    <th>{% trans "Tree" %}</th>
+                    <td><a href="{{tree.get_absolute_url}}">{{tree.name}}</a></td>
+                </tr>
+                {% if person %}
+                    <tr>
+                        <th>{% trans "Person" %}</th>
+                        <td><a href="{{person.get_absolute_url}}">{{person.tafel_repr}}</a></td>
+                    </tr>
+                {% endif %}
+                {% if family %}
+                    <tr>
+                        <th>{% trans "Family" %}</th>
+                        <td><a href="{{family.get_absolute_url}}">{{family.name}}</a></td>
+                    </tr>
+                {% endif %}
+                <tr>
+                    <th>{% trans "Type" %}</th>
+                    <td><span class="th-cite-meta-pill">{{event_type.name}}</span></td>
+                </tr>
+                {{event_form.as_table}}
+            </tbody>
+        </table>
+
+        <div class="th-form-actions">
+            <button type="submit" class="btn btn-primary" name="submit" value="done">{% trans "Save" %}</button>
+            <button type="submit" class="btn btn-secondary" name="submit" value="cont">{% trans "Save &amp; Continue Editing" %}</button>
+            <a href="{% if person %}{{person.get_absolute_url}}{% else %}{{family.get_absolute_url}}{% endif %}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+            {% if event.id %}
+                <a href="{{event.get_delete_url}}" role="button" class="btn btn-danger ms-auto">{% trans "Delete" %}</a>
+            {% endif %}
+        </div>
+    </form>
+</section>

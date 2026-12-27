@@ -1,0 +1,123 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}Tree Hoster | {% trans "Manage Access" %}: {{tree.name}}{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Manage Access" %}</h1>
+        <p class="viz-page-subtitle">
+            {% trans "Owner" %}: <strong>{{tree.owner.username}}</strong>
+            &middot;
+            {% trans "Visibility" %}: <strong>{{tree.visibility_label}}</strong>
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{tree.get_absolute_url}}" class="btn btn-secondary btn-sm">{% trans "Back to Tree" %}</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12 col-lg-7 mb-4">
+        <h3>{% trans "Shared Users" %}</h3>
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>{% trans "User" %}</th>
+                    <th>{% trans "Role" %}</th>
+                    <th>{% trans "Private People" %}</th>
+                    <th class="text-end">{% trans "Actions" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for access in access_list %}
+                    {% cycle 'o' '' as rowclass silent %}
+                    <tr class="{{rowclass}}">
+                        <td>
+                            <strong>{{access.user.username}}</strong>
+                            {% if access.user.get_full_name %}
+                                <br><small class="text-muted">{{access.user.get_full_name}}</small>
+                            {% endif %}
+                        </td>
+                        <td colspan="2">
+                            <form method="post" action="{% url 'trees:tree.access' tree.slug %}" class="d-flex flex-wrap align-items-center gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update">
+                                <input type="hidden" name="access_id" value="{{access.id}}">
+                                <select name="role" class="form-select form-select-sm th-select-auto">
+                                    {% for role in roles %}
+                                        <option value="{{role.code}}" {% if role.code == access.role_code %}selected{% endif %}>{{role.name}}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-check ms-2">
+                                    <input
+                                        type="checkbox"
+                                        class="form-check-input"
+                                        id="priv-{{access.id}}"
+                                        name="can_view_private"
+                                        value="1"
+                                        {% if access.can_view_private or access.role_code == 'editor' %}checked{% endif %}
+                                    >
+                                    <label class="form-check-label small" for="priv-{{access.id}}">{% trans "View private" %}</label>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">{% trans "Save" %}</button>
+                            </form>
+                        </td>
+                        <td class="text-end">
+                            <form method="post" action="{% url 'trees:tree.access' tree.slug %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="revoke">
+                                <input type="hidden" name="access_id" value="{{access.id}}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Remove" %}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-muted">{% trans "This tree is not shared with any other users yet." %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-12 col-lg-5 mb-4">
+        <h3>{% trans "Grant Access" %}</h3>
+        <form method="post" action="{% url 'trees:tree.access' tree.slug %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            {% if access_form.non_field_errors %}
+                <div class="alert alert-danger">{{access_form.non_field_errors}}</div>
+            {% endif %}
+            <div class="mb-3">
+                <label class="form-label" for="{{access_form.username.id_for_label}}">{{access_form.username.label}}</label>
+                {{access_form.username}}
+                {% if access_form.username.errors %}
+                    <div class="text-danger small mt-1">{{access_form.username.errors}}</div>
+                {% endif %}
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="{{access_form.role.id_for_label}}">{{access_form.role.label}}</label>
+                {{access_form.role}}
+                {% if access_form.role.errors %}
+                    <div class="text-danger small mt-1">{{access_form.role.errors}}</div>
+                {% endif %}
+            </div>
+            <div class="form-check mb-3">
+                {{access_form.can_view_private}}
+                <label class="form-check-label" for="{{access_form.can_view_private.id_for_label}}">{{access_form.can_view_private.label}}</label>
+            </div>
+            <button type="submit" class="btn btn-success">{% trans "Grant Access" %}</button>
+            <a href="{{tree.get_absolute_url}}" class="btn btn-secondary">{% trans "Back to Tree" %}</a>
+        </form>
+
+        <div class="mt-4 small text-muted">
+            <p class="mb-1"><strong>{% trans "Viewer" %}:</strong> {% trans "Read-only access to the tree, people, families, events, sources, citations, tags, search, and fan chart." %}</p>
+            <p class="mb-0"><strong>{% trans "Editor" %}:</strong> {% trans "Can view and edit all people, families, events, sources, and citations in this tree. Only the owner can change tree settings, manage access, or delete the tree." %}</p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

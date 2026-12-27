@@ -1,0 +1,237 @@
+<!DOCTYPE html>{% load static i18n trees_extras %}
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+    <script type="text/javascript" src="{% static 'trees/script.js' %}?v=5"></script>
+    <script type="text/javascript" src="{% static 'trees/lightbox.js' %}?v=2" defer></script>
+    <link rel="stylesheet" href="{% static 'trees/style.css' %}?v=31" type="text/css"/>
+    <link rel="icon" type="image/png" href="{% static 'trees/i/icon_16@2x.png' %}"/>
+    {% if canonical_url %}
+        <link rel="canonical" href="{{canonical_url}}"/>
+    {% endif %}
+    {% if site_require_login or meta_noindex %}
+        <meta name="robots" content="noindex, nofollow"/>
+    {% endif %}
+    <meta name="description" content="{% block meta_description %}{{meta_description|default:website.subtitle|default:website.title|default:'Tree Hoster'}}{% endblock %}"/>
+    <meta property="og:site_name" content="{{website.title|default:'Tree Hoster'}}"/>
+    <meta property="og:type" content="{% block og_type %}{{og_type|default:'website'}}{% endblock %}"/>
+    <meta property="og:title" content="{% block og_title %}{{og_title|default:website.title|default:'Tree Hoster'}}{% endblock %}"/>
+    <meta property="og:description" content="{% block og_description %}{{meta_description|default:website.subtitle|default:website.title|default:'Tree Hoster'}}{% endblock %}"/>
+    {% if canonical_url %}
+        <meta property="og:url" content="{{canonical_url}}"/>
+    {% endif %}
+    {% if og_image %}
+        <meta property="og:image" content="{{og_image}}"/>
+        <meta name="twitter:card" content="summary_large_image"/>
+        <meta name="twitter:image" content="{{og_image}}"/>
+    {% elif default_og_image %}
+        <meta property="og:image" content="{{default_og_image}}"/>
+        <meta name="twitter:card" content="summary"/>
+        <meta name="twitter:image" content="{{default_og_image}}"/>
+    {% else %}
+        <meta name="twitter:card" content="summary"/>
+    {% endif %}
+    <meta name="twitter:title" content="{% block twitter_title %}{{og_title|default:website.title|default:'Tree Hoster'}}{% endblock %}"/>
+    <meta name="twitter:description" content="{% block twitter_description %}{{meta_description|default:website.subtitle|default:website.title|default:'Tree Hoster'}}{% endblock %}"/>
+
+    {{website.head_html|safe}}
+
+    {% block head %}{% endblock %}
+
+    <title>{% block title %}{{website.title|default:"Tree Hoster"}}{% endblock %}</title>
+</head>
+<body id="{% block body-id %}{% endblock %}" class="{% block body-class %}{% endblock %}">
+
+<div id="inhalt">
+
+{% if website.busy %}
+<div class="container my-4">
+    <h2>The website is being updated. Please check back momentarily.</h2>
+</div>
+{% else %}
+
+<header class="site-header">
+<nav class="navbar container" aria-label="{% trans 'Main navigation' %}">
+    <a class="navbar-brand" href="{% url 'trees:home' %}">
+      <img src="{% static 'trees/i/icon_32.png' %}"
+           srcset="{% static 'trees/i/icon_32@2x.png' %} 2x"
+           alt="{{website.title|default:'Tree Hoster'}}" />
+      <span>{{website.title|default:"Tree Hoster"}}</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-th-toggle="nav" data-th-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{% trans 'Toggle navigation' %}">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+        {% for item in nav_menu_items %}
+          {% if item.is_dropdown %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle{% if item.active %} active{% endif %}" href="#" id="navDrop{{forloop.counter}}" role="button" data-th-toggle="dropdown" aria-expanded="false">
+                {{item.label}}
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="navDrop{{forloop.counter}}">
+                {% for child in item.children %}
+                  <li>
+                    <a class="dropdown-item{% if child.active %} active{% endif %}" href="{{child.url}}"{% if child.open_in_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {{child.label}}
+                    </a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <a class="nav-link{% if item.active %} active{% endif %}" href="{{item.url}}"{% if item.open_in_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                {{item.label}}
+              </a>
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+
+      <ul class="navbar-nav ms-auto align-items-md-center">
+        {% if viewable_trees|length > 1 %}
+            <li class="nav-item dropdown nav-tree-switcher">
+              <a class="nav-link dropdown-toggle nav-tree-switcher-btn{% if is_tree_context %} active{% endif %}" href="#" id="navTreeSwitcher" role="button" data-th-toggle="dropdown" aria-expanded="false" title="{% if is_tree_context and active_tree %}{{active_tree.name}}{% else %}{% trans 'Switch family tree' %}{% endif %}">
+                <span class="nav-tree-switcher-label">{% if is_tree_context and active_tree %}{{active_tree.name}}{% else %}{% trans "Trees" %}{% endif %}</span>
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end nav-tree-switcher-menu" aria-labelledby="navTreeSwitcher">
+                {% for vt in viewable_trees %}
+                  <li>
+                    <a class="dropdown-item nav-tree-switcher-item{% if active_tree and vt.id == active_tree.id %} active{% endif %}" href="{{vt.get_absolute_url}}">
+                      <span class="nav-tree-switcher-name">{{vt.name}}</span>
+                      {% if active_tree and vt.id == active_tree.id %}
+                        <span class="nav-tree-switcher-check" aria-hidden="true">&#10003;</span>
+                      {% endif %}
+                    </a>
+                  </li>
+                {% endfor %}
+                {% if request.user.is_authenticated %}
+                  <li><hr class="dropdown-divider"/></li>
+                  <li><a class="dropdown-item" href="{% url 'trees:tree.index' %}">{% trans "All Trees" %}</a></li>
+                  <li><a class="dropdown-item" href="{% url 'trees:tree.add' %}">{% trans "Add Tree" %}</a></li>
+                {% endif %}
+              </ul>
+            </li>
+        {% elif request.user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'trees:tree.index' %}">{% trans "Trees" %}</a>
+            </li>
+        {% endif %}
+        {% if request.user.is_authenticated %}
+            {% if can_manage_site %}
+                <li class="nav-item dropdown">
+                  <a class="nav-link dropdown-toggle" href="#" id="navSiteAdmin" role="button" data-th-toggle="dropdown" aria-expanded="false">
+                    {% trans "Site" %}
+                  </a>
+                  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navSiteAdmin">
+                    <li><a class="dropdown-item" href="{% url 'trees:site.settings' %}">{% trans "Site Settings" %}</a></li>
+                    <li><a class="dropdown-item" href="{% url 'trees:site.menu' %}">{% trans "Main Menu" %}</a></li>
+                    <li><a class="dropdown-item" href="{% url 'trees:page.index' %}">{% trans "Pages / Stories" %}</a></li>
+                    <li><a class="dropdown-item" href="{% url 'trees:page.add' %}">{% trans "Add Page" %}</a></li>
+                    <li><a class="dropdown-item" href="{% url 'trees:page_image.index' %}">{% trans "Site Images" %}</a></li>
+                  </ul>
+                </li>
+            {% endif %}
+            <li class="nav-item">
+                <form action="{% url 'logout' %}" method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-link nav-link">{% trans "Logout" %}</button>
+                </form>
+            </li>
+        {% elif enable_login %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'login' %}">{% trans "Login" %}</a>
+            </li>
+        {% endif %}
+        {% if not site_require_login or request.user.is_authenticated %}
+          {% if tree or nav_search_url %}
+            <li class="nav-item nav-search-item">
+              <form class="nav-search-form" action="{% if tree %}{% url 'trees:tree.search' tree.slug %}{% else %}{{nav_search_url}}{% endif %}" method="get" role="search">
+                <svg class="nav-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                  <line x1="10.8" y1="10.8" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <input id="nav-tree-search" class="nav-search-input" type="search" name="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="{% if viewable_trees|length > 1 and active_tree %}{% blocktrans with name=active_tree.name %}Search {{name}}…{% endblocktrans %}{% else %}{% trans 'Search…' %}{% endif %}" title="{% if viewable_trees|length > 1 and active_tree %}{% blocktrans with name=active_tree.name %}Search {{name}} (press /){% endblocktrans %}{% else %}{% trans 'Search people, citations, places, stories (press /)' %}{% endif %}" aria-label="{% trans 'Search site' %}" aria-autocomplete="list" aria-controls="nav-search-suggest" aria-expanded="false" data-suggest-url="{% if tree %}{% url 'trees:tree.search_suggest' tree.slug %}{% elif nav_search_suggest_url %}{{nav_search_suggest_url}}{% endif %}" value="{{query}}"/>
+                <div id="nav-search-suggest" class="nav-search-suggest" role="listbox" hidden></div>
+              </form>
+            </li>
+          {% endif %}
+        {% endif %}
+        <li class="nav-item dropdown theme-picker-item">
+          <button type="button" class="theme-picker-btn" id="themePickerBtn" data-th-toggle="dropdown" aria-haspopup="menu" aria-expanded="false" aria-label="{% trans 'Color theme' %}" title="{% trans 'Color theme' %}">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M8 1.75 A6.25 6.25 0 0 1 8 14.25 Z" fill="currentColor"/>
+            </svg>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end theme-menu" role="menu" aria-labelledby="themePickerBtn">
+            <li role="none">
+              <button type="button" class="dropdown-item theme-menu-item" role="menuitemradio" data-theme-choice="light" aria-checked="false" aria-pressed="false">
+                <span class="theme-swatch theme-swatch-light" aria-hidden="true"></span>
+                <span class="theme-menu-label">{% trans "Light" %}</span>
+                <span class="theme-check" aria-hidden="true">&#10003;</span>
+              </button>
+            </li>
+            <li role="none">
+              <button type="button" class="dropdown-item theme-menu-item" role="menuitemradio" data-theme-choice="sepia" aria-checked="false" aria-pressed="false">
+                <span class="theme-swatch theme-swatch-sepia" aria-hidden="true"></span>
+                <span class="theme-menu-label">{% trans "Sepia" %}</span>
+                <span class="theme-check" aria-hidden="true">&#10003;</span>
+              </button>
+            </li>
+            <li role="none">
+              <button type="button" class="dropdown-item theme-menu-item" role="menuitemradio" data-theme-choice="dark" aria-checked="false" aria-pressed="false">
+                <span class="theme-swatch theme-swatch-dark" aria-hidden="true"></span>
+                <span class="theme-menu-label">{% trans "Dark" %}</span>
+                <span class="theme-check" aria-hidden="true">&#10003;</span>
+              </button>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+</nav>
+</header>
+
+{% block breadcrumbs %}{% tree_breadcrumbs %}{% endblock %}
+
+<main role="main" class="container my-3">
+
+{% if messages %}
+<div class="row my-3">
+    <div class="col">
+        {% for message in messages %}
+          <div class="alert {{message.tags}}" role="alert">
+            {{message}}
+          </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+</main>
+
+
+<footer class="footer">
+<div class="text-center container">
+    <ul class="list-inline mb-0">
+        {% for item in footer_menu_items %}
+            <li class="list-inline-item"><a href="{{item.url}}"{% if item.open_in_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{item.label}}</a></li>
+        {% endfor %}
+    </ul>
+    {% if website.copyright %}
+        <div class="footer-copyright">{{website.copyright}}</div>
+    {% endif %}
+</div>
+</footer>
+{% endif %}
+
+</div> <!-- inhalt -->
+
+</body>
+</html>

@@ -1,0 +1,126 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Family Constellation" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-constellation{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/constellation.js' %}?v=2" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ constellation_data|json_script:"constellation-chart-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Family Constellation" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            {% if constellation_data.focus %}
+                &middot; {% trans "Center" %}:
+                <a href="{{ constellation_data.focus.url }}">{{ constellation_data.focus.name }}</a>
+            {% endif %}
+            &middot; <span id="con-stats-badge"></span>
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        {% if constellation_data.root_viz_url and not constellation_data.is_root_person %}
+            <a href="{{ constellation_data.root_viz_url }}" class="btn btn-secondary btn-sm">{% trans "Reset to Root" %}</a>
+        {% endif %}
+        <a href="{{ tree.get_relation_url }}" class="btn btn-secondary btn-sm">{% trans "Relationship Finder" %}</a>
+        <a href="{{ tree.get_descendants_url }}" class="btn btn-secondary btn-sm">{% trans "Descendant Tree" %}</a>
+    </div>
+</div>
+
+<div class="viz-controls-bar mb-3">
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Scope" %}</span>
+        <select id="con-scope-select" class="form-select form-select-sm">
+            <option value="all">{% trans "Full Subtree" %}</option>
+            <option value="neighborhood">{% trans "Focus Neighborhood (≤ 6 hops)" %}</option>
+            <option value="ancestors">{% trans "Direct Ancestors &amp; Spouses" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Color" %}</span>
+        <select id="con-color-select" class="form-select form-select-sm">
+            <option value="generation">{% trans "Generation Offset" %}</option>
+            <option value="surname">{% trans "Top Surnames" %}</option>
+            <option value="quadrant">{% trans "4-Lineage Quadrant" %}</option>
+            <option value="gender">{% trans "Gender" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Labels" %}</span>
+        <select id="con-labels-select" class="form-select form-select-sm">
+            <option value="auto" selected>{% trans "Auto on Zoom" %}</option>
+            <option value="always">{% trans "Always" %}</option>
+            <option value="focus">{% trans "Selected &amp; Path Only" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-check">
+        <input id="con-spouses-toggle" type="checkbox" checked/>
+        <span>{% trans "Spouse links" %}</span>
+    </label>
+
+    <button type="button" id="con-path-mode-btn" class="btn btn-secondary btn-sm" aria-pressed="false" title="{% trans 'Click any two nodes to highlight shortest kinship path (or Shift+Click)' %}">
+        &#10231; {% trans "Path Mode" %}
+    </button>
+
+    <div class="viz-ctrl-zoom">
+        <button type="button" id="con-reheat-btn" class="btn btn-secondary btn-sm" title="{% trans 'Re-run physics layout' %}">&#8635; {% trans "Relax" %}</button>
+        <button type="button" id="con-fit-btn" class="btn btn-secondary btn-sm" title="{% trans 'Fit constellation to view' %}">{% trans "Fit" %}</button>
+        <button type="button" id="con-export-btn" class="btn btn-secondary btn-sm" title="{% trans 'Download PNG' %}">{% trans "PNG" %}</button>
+        <button type="button" id="con-fullscreen-btn" class="btn btn-secondary btn-sm" title="{% trans 'Toggle fullscreen' %}">&#x26F6;</button>
+    </div>
+</div>
+
+<div class="th-con-layout">
+    <section class="viz-stage th-con-stage" id="con-stage" aria-label="{% trans 'Interactive family constellation graph' %}">
+        <canvas id="con-canvas" class="th-con-canvas"></canvas>
+        <div id="con-legend" class="th-con-legend" hidden></div>
+        <div id="con-hud" class="th-con-hud"></div>
+    </section>
+
+    <aside class="th-cite-card th-con-side" aria-label="{% trans 'Constellation Inspector & Path Finder' %}">
+        <div class="th-con-search-box mb-3">
+            <label for="con-search-input" class="viz-ctrl-label d-block mb-1">{% trans "Find Person in Graph" %}</label>
+            <input id="con-search-input" type="search" class="form-control form-control-sm" placeholder="{% trans 'Search name or year…' %}" autocomplete="off"/>
+            <div id="con-search-results" class="viz-ev-focus-results mt-1" role="listbox" hidden></div>
+        </div>
+
+        <div class="th-con-panel-section mb-3" id="con-selected-panel">
+            <h2 class="th-con-side-title">{% trans "Selected Person" %}</h2>
+            <p class="small text-muted mb-0" id="con-selected-empty">
+                {% trans "Click any star to inspect, drag a node to adjust clusters, or enable Path Mode (or Shift+Click) to trace the shortest link between two people." %}
+            </p>
+            <div id="con-selected-body" hidden>
+                <div class="th-con-sel-name" id="con-sel-name"></div>
+                <div class="small text-muted mb-2" id="con-sel-meta"></div>
+                <div class="th-con-sel-actions" id="con-sel-actions"></div>
+            </div>
+        </div>
+
+        <div class="th-con-panel-section" id="con-path-panel">
+            <div class="th-con-path-head">
+                <h2 class="th-con-side-title">{% trans "Shortest Path" %}</h2>
+                <button type="button" id="con-clear-path-btn" class="btn btn-secondary btn-sm" hidden>{% trans "Clear" %}</button>
+            </div>
+            <p class="small text-muted mb-2" id="con-path-hint">
+                {% trans "Pick Node A then Node B (via Path Mode or Shift+Click) to highlight the shortest parent/spouse path." %}
+            </p>
+            <div id="con-path-summary" class="small mb-2" hidden></div>
+            <ol id="con-path-steps" class="th-con-path-steps"></ol>
+            <div id="con-path-rel-wrap" class="mt-2" hidden>
+                <a id="con-path-rel-link" href="#" class="btn btn-primary btn-sm">{% trans "Open Relationship Finder" %} &rarr;</a>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<div id="con-tooltip" class="viz-fixed-tooltip" hidden></div>
+{% endblock %}

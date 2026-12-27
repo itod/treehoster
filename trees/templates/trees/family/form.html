@@ -1,0 +1,40 @@
+{% load i18n %}
+
+<section class="th-cite-card th-form-card">
+    <form method="post" action="">
+        {% csrf_token %}
+        {{membership_formset.management_form}}
+
+        {% if family_form.non_field_errors %}
+            <div class="alert alert-danger">{{family_form.non_field_errors}}</div>
+        {% endif %}
+        {% if membership_formset.non_form_errors %}
+            <div class="alert alert-danger" role="alert">{{membership_formset.non_form_errors}}</div>
+        {% endif %}
+        {% for form in membership_formset %}
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{form.non_field_errors}}</div>
+            {% endif %}
+        {% endfor %}
+
+        <table class="table th-form-table">
+            <tbody>
+                <tr>
+                    <th>{% trans "Tree" %}</th>
+                    <td><a href="{{tree.get_absolute_url}}">{{tree}}</a></td>
+                </tr>
+                {{family_form.as_table}}
+                <tr>
+                    <th>{% trans "Child" %}</th>
+                    <td><a href="{{child.get_absolute_url}}">{{child}}</a></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="th-form-actions">
+            <button type="submit" class="btn btn-primary" name="submit" value="done">{% trans "Save" %}</button>
+            <button type="submit" class="btn btn-secondary" name="submit" value="cont">{% trans "Save &amp; Continue Editing" %}</button>
+            <a href="{{family.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+        </div>
+    </form>
+</section>

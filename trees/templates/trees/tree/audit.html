@@ -1,0 +1,378 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Research Audit" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-audit{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Research Audit & Consistency Check" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{tree.get_absolute_url}}">{{tree.name}}</a>
+            &middot; {{audit.summary.total_people}} {% trans "visible people" %}
+            {% if audit.summary.direct_ancestors_count %}
+                &middot; {{audit.summary.direct_ancestors_count}} {% trans "direct ancestors" %}
+            {% endif %}
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{tree.get_completeness_url}}" class="btn btn-secondary btn-sm">{% trans "Completeness" %}</a>
+        <a href="{{tree.get_evidence_url}}" class="btn btn-secondary btn-sm">{% trans "Evidence Heatmap" %}</a>
+        <a href="{% url 'trees:place.index' tree.slug %}?status=unmapped" class="btn btn-secondary btn-sm">{% trans "Unmapped Places" %}</a>
+    </div>
+</div>
+
+<!-- KPI Summary Strip -->
+<div class="viz-kpi-grid mb-4">
+    <a class="viz-kpi-card th-audit-kpi-link{% if section == 'chronology' %} is-active{% endif %}" href="?section=chronology">
+        <div class="viz-kpi-value">{{audit.summary.chronology_total}}</div>
+        <div class="viz-kpi-label">{% trans "Chronology Flags" %}</div>
+        <div class="viz-kpi-sub">{{audit.summary.chronology_errors}} {% trans "errors" %} &middot; {{audit.summary.chronology_warnings}} {% trans "warnings" %}</div>
+    </a>
+    <a class="viz-kpi-card th-audit-kpi-link{% if section == 'duplicates' %} is-active{% endif %}" href="?section=duplicates">
+        <div class="viz-kpi-value">{{audit.summary.duplicates_count}}</div>
+        <div class="viz-kpi-label">{% trans "Potential Duplicates" %}</div>
+        <div class="viz-kpi-sub">{% trans "Matching names & years" %}</div>
+    </a>
+    <a class="viz-kpi-card th-audit-kpi-link{% if section == 'citations' %} is-active{% endif %}" href="?section=citations">
+        <div class="viz-kpi-value">{{audit.summary.unlinked_citations_count}} / {{audit.summary.scan_only_citations_count}}</div>
+        <div class="viz-kpi-label">{% trans "Citation Gaps" %}</div>
+        <div class="viz-kpi-sub">{% trans "Unlinked / scan-only" %}</div>
+    </a>
+    <a class="viz-kpi-card th-audit-kpi-link{% if section == 'brick_walls' %} is-active{% endif %}" href="?section=brick_walls">
+        <div class="viz-kpi-value">{{audit.summary.brick_walls_count}}</div>
+        <div class="viz-kpi-label">{% trans "Ancestor Brick Walls" %}</div>
+        <div class="viz-kpi-sub">{{audit.summary.undocumented_ancestors_count}} {% trans "ancestors uncited" %}</div>
+    </a>
+    <a class="viz-kpi-card th-audit-kpi-link{% if section == 'places' %} is-active{% endif %}" href="?section=places">
+        <div class="viz-kpi-value">{{audit.summary.unmapped_places_count}}</div>
+        <div class="viz-kpi-label">{% trans "Unmapped Places" %}</div>
+        <div class="viz-kpi-sub">{{audit.summary.missing_birth_count}} {% trans "missing birth dates" %}</div>
+    </a>
+</div>
+
+<div class="viz-controls-bar mb-4">
+    <div class="th-places-pills" role="group" aria-label="{% trans 'Filter audit sections' %}">
+        <a href="?section=all" class="btn btn-sm {% if section == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">{% trans "All Sections" %}</a>
+        <a href="?section=chronology" class="btn btn-sm {% if section == 'chronology' %}btn-primary{% else %}btn-secondary{% endif %}">{% trans "Chronology" %} ({{audit.summary.chronology_total}})</a>
+        <a href="?section=duplicates" class="btn btn-sm {% if section == 'duplicates' %}btn-primary{% else %}btn-secondary{% endif %}">{% trans "Duplicates" %} ({{audit.summary.duplicates_count}})</a>
+        <a href="?section=citations" class="btn btn-sm {% if section == 'citations' %}btn-primary{% else %}btn-secondary{% endif %}">{% trans "Citations" %} ({{audit.summary.unlinked_citations_count|add:audit.summary.scan_only_citations_count}})</a>
+        <a href="?section=brick_walls" class="btn btn-sm {% if section == 'brick_walls' %}btn-primary{% else %}btn-secondary{% endif %}">{% trans "Brick Walls" %} ({{audit.summary.brick_walls_count}})</a>
+        <a href="?section=places" class="btn btn-sm {% if section == 'places' %}btn-primary{% else %}btn-secondary{% endif %}">{% trans "Places & Dates" %} ({{audit.summary.unmapped_places_count}})</a>
+    </div>
+</div>
+
+{% if section == 'all' or section == 'chronology' %}
+<section class="th-cite-card mb-4" aria-label="{% trans 'Chronological & Biological Consistency' %}">
+    <div class="th-cite-card-head">
+        <h2>{% trans "Chronological & Biological Consistency" %} <span class="th-cite-count">{{audit.summary.chronology_total}}</span></h2>
+    </div>
+    {% if audit.chronology_issues %}
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Severity" %}</th>
+                        <th>{% trans "Issue" %}</th>
+                        <th>{% trans "Person" %}</th>
+                        <th>{% trans "Details" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in audit.chronology_issues %}
+                        {% cycle 'o' '' as rowclass silent %}
+                        <tr class="{{rowclass}}">
+                            <td class="text-nowrap">
+                                <span class="th-audit-sev th-audit-sev-{{item.severity}}">
+                                    {% if item.severity == 'error' %}{% trans "Error" %}{% else %}{% trans "Warning" %}{% endif %}
+                                </span>
+                            </td>
+                            <td><strong>{{item.summary}}</strong></td>
+                            <td>
+                                {% if item.person %}
+                                    {% gender_mini item.person %}
+                                    <a href="{{item.person.get_absolute_url}}">{{item.person.name}}</a>
+                                    {% if item.person.year_range and item.person.year_range != '?-?' %}
+                                        <span class="text-muted small">({{item.person.year_range}})</span>
+                                    {% endif %}
+                                {% endif %}
+                                {% if item.related_person %}
+                                    <div class="small text-muted">
+                                        &rarr; <a href="{{item.related_person.get_absolute_url}}">{{item.related_person.name}}</a>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td class="small">
+                                {{item.detail}}
+                                {% if item.event %}
+                                    [<a href="{{item.event.get_absolute_url}}">{% trans "view event" %}</a>]
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0 th-cite-empty-note">{% trans "No chronological or biological anomalies detected." %}</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if section == 'all' or section == 'duplicates' %}
+<section class="th-cite-card mb-4" aria-label="{% trans 'Potential Duplicate People' %}">
+    <div class="th-cite-card-head">
+        <h2>{% trans "Potential Duplicate People" %} <span class="th-cite-count">{{audit.summary.duplicates_count}}</span></h2>
+    </div>
+    {% if audit.duplicate_candidates %}
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Person 1" %}</th>
+                        <th>{% trans "Person 2" %}</th>
+                        <th>{% trans "Reason" %}</th>
+                        <th class="text-end">{% trans "Compare" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pair in audit.duplicate_candidates %}
+                        {% cycle 'o' '' as rowclass silent %}
+                        <tr class="{{rowclass}}">
+                            <td>
+                                {% gender_mini pair.person_a %}
+                                <a href="{{pair.person_a.get_absolute_url}}"><strong>{{pair.person_a.name}}</strong></a>
+                                <span class="text-muted small">({{pair.person_a.year_range}})</span>
+                            </td>
+                            <td>
+                                {% gender_mini pair.person_b %}
+                                <a href="{{pair.person_b.get_absolute_url}}"><strong>{{pair.person_b.name}}</strong></a>
+                                <span class="text-muted small">({{pair.person_b.year_range}})</span>
+                            </td>
+                            <td class="small text-muted">{{pair.reason}}</td>
+                            <td class="text-end text-nowrap">
+                                <a class="small" href="{% url 'trees:person.relation' tree.slug pair.person_a.id pair.person_b.id %}">{% trans "Relation" %}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0 th-cite-empty-note">{% trans "No likely duplicate people detected." %}</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if section == 'all' or section == 'citations' %}
+<div class="th-cite-grid mb-4">
+    <section class="th-cite-card" aria-label="{% trans 'Unlinked Citations' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Unlinked Citations" %} <span class="th-cite-count">{{audit.summary.unlinked_citations_count}}</span></h2>
+            <a class="small" href="{% url 'trees:citation.index' tree.slug %}?status=unlinked">{% trans "Open in Citations" %}</a>
+        </div>
+        {% if audit.unlinked_citations %}
+            <ul class="th-cite-link-list">
+                {% for c in audit.unlinked_citations|slice:":30" %}
+                    <li class="th-cite-link-item">
+                        <div class="th-cite-link-main">
+                            <a href="{{c.get_absolute_url}}"><strong>{{c.display_title}}</strong></a>
+                            {% if c.locator %}<div class="small text-muted">{{c.locator}}</div>{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if audit.summary.unlinked_citations_count > 30 %}
+                <p class="small text-muted mt-2 mb-0">
+                    {% blocktrans with n=audit.summary.unlinked_citations_count %}Showing 30 of {{n}} unlinked citations.{% endblocktrans %}
+                </p>
+            {% endif %}
+        {% else %}
+            <p class="text-muted mb-0 th-cite-empty-note">{% trans "Every citation is linked to at least one person or event." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="th-cite-card" aria-label="{% trans 'Scan-Only Citations Needing Transcription' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Needs Transcription" %} <span class="th-cite-count">{{audit.summary.scan_only_citations_count}}</span></h2>
+            <a class="small" href="{% url 'trees:citation.index' tree.slug %}?status=scan_only">{% trans "Open in Citations" %}</a>
+        </div>
+        {% if audit.scan_only_citations %}
+            <ul class="th-cite-link-list">
+                {% for c in audit.scan_only_citations|slice:":30" %}
+                    <li class="th-cite-link-item">
+                        <div class="th-cite-link-main">
+                            <a href="{{c.get_absolute_url}}"><strong>{{c.display_title}}</strong></a>
+                            {% if c.locator %}<div class="small text-muted">{{c.locator}}</div>{% endif %}
+                        </div>
+                        <span class="th-cite-meta-pill">{{c.image_count}} {% if c.image_count == 1 %}{% trans "scan" %}{% else %}{% trans "scans" %}{% endif %}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if audit.summary.scan_only_citations_count > 30 %}
+                <p class="small text-muted mt-2 mb-0">
+                    {% blocktrans with n=audit.summary.scan_only_citations_count %}Showing 30 of {{n}} scan-only citations.{% endblocktrans %}
+                </p>
+            {% endif %}
+        {% else %}
+            <p class="text-muted mb-0 th-cite-empty-note">{% trans "All scanned citations have transcriptions." %}</p>
+        {% endif %}
+    </section>
+</div>
+
+<section class="th-cite-card mb-4" aria-label="{% trans 'Undocumented Direct Ancestors' %}">
+    <div class="th-cite-card-head">
+        <h2>{% trans "Undocumented Direct Ancestors" %} <span class="th-cite-count">{{audit.summary.undocumented_ancestors_count}}</span></h2>
+        <a class="small" href="{{tree.get_evidence_url}}">{% trans "Evidence Heatmap" %}</a>
+    </div>
+    {% if audit.undocumented_ancestors %}
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th class="th-col-num text-end">{% trans "Gen" %}</th>
+                        <th class="th-col-num text-end">{% trans "Tafel #" %}</th>
+                        <th>{% trans "Ancestor" %}</th>
+                        <th class="text-end">{% trans "Years" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for anc in audit.undocumented_ancestors|slice:":50" %}
+                        {% cycle 'o' '' as rowclass silent %}
+                        <tr class="{{rowclass}}">
+                            <td class="th-col-num text-end text-muted small">{{anc.direct_ancestor_level}}</td>
+                            <td class="th-col-num text-end text-muted small">{{anc.direct_ancestor_index}}</td>
+                            <td>
+                                {% gender_mini anc %}
+                                <a href="{{anc.get_absolute_url}}"><strong>{{anc.name}}</strong></a>
+                            </td>
+                            <td class="text-end text-nowrap small text-muted">{{anc.year_range}}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if audit.summary.undocumented_ancestors_count > 50 %}
+            <p class="small text-muted mt-2 mb-0">
+                {% blocktrans with n=audit.summary.undocumented_ancestors_count %}Showing closest 50 of {{n}} undocumented direct ancestors.{% endblocktrans %}
+            </p>
+        {% endif %}
+    {% else %}
+        <p class="text-muted mb-0 th-cite-empty-note">{% trans "All direct ancestors have at least one linked citation." %}</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if section == 'all' or section == 'brick_walls' %}
+<section class="th-cite-card mb-4" aria-label="{% trans 'Direct Ancestor Brick Walls' %}">
+    <div class="th-cite-card-head">
+        <h2>{% trans "Direct Ancestor Brick Walls" %} <span class="th-cite-count">{{audit.summary.brick_walls_count}}</span></h2>
+        <a class="small" href="{{tree.get_completeness_url}}">{% trans "Pedigree Completeness" %}</a>
+    </div>
+    {% if audit.brick_walls %}
+        <div class="th-table-scroll">
+            <table class="table th-archival-table">
+                <thead>
+                    <tr>
+                        <th class="th-col-num text-end">{% trans "Gen" %}</th>
+                        <th>{% trans "Ancestor" %}</th>
+                        <th>{% trans "Missing" %}</th>
+                        <th class="text-end">{% trans "Evidence" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bw in audit.brick_walls|slice:":60" %}
+                        {% cycle 'o' '' as rowclass silent %}
+                        <tr class="{{rowclass}}">
+                            <td class="th-col-num text-end text-muted small">{{bw.generation}}</td>
+                            <td>
+                                {% gender_mini bw.person %}
+                                <a href="{{bw.person.get_absolute_url}}"><strong>{{bw.person.name}}</strong></a>
+                                <span class="text-muted small">({{bw.person.year_range}})</span>
+                            </td>
+                            <td>
+                                <span class="th-cite-meta-pill">{{bw.missing_label}}</span>
+                            </td>
+                            <td class="text-end text-nowrap small">
+                                {% if bw.is_cited %}
+                                    <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Cited" %}</span>
+                                {% else %}
+                                    <span class="text-muted">{% trans "Uncited" %}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if audit.summary.brick_walls_count > 60 %}
+            <p class="small text-muted mt-2 mb-0">
+                {% blocktrans with n=audit.summary.brick_walls_count %}Showing closest 60 of {{n}} brick walls.{% endblocktrans %}
+            </p>
+        {% endif %}
+    {% else %}
+        <p class="text-muted mb-0 th-cite-empty-note">{% trans "No direct ancestor brick walls recorded." %}</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if section == 'all' or section == 'places' %}
+<div class="th-cite-grid mb-4">
+    <section class="th-cite-card" aria-label="{% trans 'Unmapped Places' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Unmapped Places" %} <span class="th-cite-count">{{audit.summary.unmapped_places_count}}</span></h2>
+            <a class="small" href="{% url 'trees:place.index' tree.slug %}?status=unmapped">{% trans "View All in Gazetteer" %}</a>
+        </div>
+        {% if audit.unmapped_places %}
+            <ul class="th-cite-link-list">
+                {% for pl in audit.unmapped_places|slice:":30" %}
+                    <li class="th-cite-link-item">
+                        <div class="th-cite-link-main">
+                            <a href="{{pl.get_absolute_url}}"><strong>{{pl.name}}</strong></a>
+                            <div class="small text-muted">{{pl.event_count}} {% if pl.event_count == 1 %}{% trans "event" %}{% else %}{% trans "events" %}{% endif %}</div>
+                        </div>
+                        {% if can_edit %}
+                            <a class="small text-nowrap" href="{% url 'trees:place.change' tree.slug pl.id %}">{% trans "Set Coords" %}</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted mb-0 th-cite-empty-note">{% trans "All active places are geocoded." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="th-cite-card" aria-label="{% trans 'Missing Birth Dates' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Missing Birth Dates" %} <span class="th-cite-count">{{audit.summary.missing_birth_count}}</span></h2>
+        </div>
+        {% if audit.missing_birth_people %}
+            <ul class="th-cite-link-list">
+                {% for p in audit.missing_birth_people|slice:":30" %}
+                    <li class="th-cite-link-item">
+                        <div class="th-cite-link-main">
+                            {% gender_mini p %}
+                            <a href="{{p.get_absolute_url}}"><strong>{{p.name}}</strong></a>
+                            {% if p.direct_ancestor_level is not None %}
+                                <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Gen" %} {{p.direct_ancestor_level}}</span>
+                            {% endif %}
+                        </div>
+                        <span class="small text-muted text-nowrap">{{p.year_range}}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if audit.missing_birth_truncated %}
+                <p class="small text-muted mt-2 mb-0">
+                    {% blocktrans with n=audit.summary.missing_birth_count %}Showing prioritized 30 of {{n}} people missing birth dates.{% endblocktrans %}
+                </p>
+            {% endif %}
+        {% else %}
+            <p class="text-muted mb-0 th-cite-empty-note">{% trans "Every visible person has a recorded birth date." %}</p>
+        {% endif %}
+    </section>
+</div>
+{% endif %}
+
+{% endblock %}

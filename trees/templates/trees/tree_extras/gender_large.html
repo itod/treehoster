@@ -1,0 +1,4 @@
+{% load trees_extras %}
+<div class="gender {% if person.is_male %}male{% elif person.is_female %}female{% else %}unknown{% endif %} large">
+    <div>{{person.direct_ancestor_level|fmtNull}}</div>
+</div>

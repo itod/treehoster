@@ -1,0 +1,62 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Ahnentafel" %}: {{person.name}}{% endblock %}
+{% block body-id %}person-tafel{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Ahnentafel" %}: {{person.name}}</h1>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{person.get_absolute_url}}" class="btn btn-secondary btn-sm">{% trans "Profile" %}</a>
+        <a href="{{person.get_fan_url}}" class="btn btn-primary btn-sm">{% trans "Fan Chart" %}</a>
+    </div>
+</div>
+
+<section id="person-header" class="mb-4" aria-label="{% trans 'Vital Information' %}">
+    <div class="th-person-hero">
+        <div class="th-person-hero-identity">
+            <div class="th-person-badge-col">
+                {% gender_large person %}
+            </div>
+            <div class="th-person-main-col">
+                <div class="th-person-title-row">
+                    <h2 class="person-name th-tafel-hero-name"><a href="{{person.get_absolute_url}}">{{person.name}}</a></h2>
+                </div>
+                <dl class="th-person-vitals">
+                    <div class="th-person-vital-row person-birth">
+                        <dt>{% trans "Birth" %}</dt>
+                        <dd>
+                            <span class="th-vital-date">{{birth.date_text|default:"?"}}</span>
+                            {% if birth.location %}
+                                <span class="th-vital-sep" aria-hidden="true">&middot;</span>
+                                <a href="{% url 'trees:location.detail' tree.slug birth.location %}">{{birth.location}}</a>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    {% if death %}
+                        <div class="th-person-vital-row person-death">
+                            <dt>{% trans "Death" %}</dt>
+                            <dd>
+                                <span class="th-vital-date">{{death.date_text|default:"?"}}</span>
+                                {% if death.location %}
+                                    <span class="th-vital-sep" aria-hidden="true">&middot;</span>
+                                    <a href="{% url 'trees:location.detail' tree.slug death.location %}">{{death.location}}</a>
+                                {% endif %}
+                            </dd>
+                        </div>
+                    {% endif %}
+                </dl>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="th-tree-tafel-section" aria-label="{% trans 'Ahnentafel Ancestor List' %}">
+    {% tafel person include_private=can_view_private show_full_link=False show_fan_link=False %}
+</section>
+
+{% endblock %}

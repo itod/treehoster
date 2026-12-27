@@ -1,0 +1,253 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% if lhs_person and rhs_person %}{% trans "Relation" %}: {{lhs_person.name}} &amp; {{rhs_person.name}}{% else %}{% trans "Relationship Finder" %}: {{tree.name}}{% endif %}{% endblock %}
+{% block body-id %}person-relation{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=3" defer></script>
+<script type="text/javascript" src="{% static 'trees/relation_finder.js' %}?v=1" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ relation_finder_data|json_script:"relation-finder-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Relationship Finder" %}</h1>
+        <p class="viz-page-subtitle">
+            {% if lhs_person and rhs_person %}
+                <a href="{{lhs_person.get_absolute_url}}">{{lhs_person.name.strip}}</a>
+                <span class="th-vital-sep" aria-hidden="true">&harr;</span>
+                <a href="{{rhs_person.get_absolute_url}}">{{rhs_person.name.strip}}</a>
+            {% else %}
+                <a href="{{tree.get_absolute_url}}">{{tree.name}}</a>
+                &middot; {% trans "Pick any two people to trace their common ancestor and kinship path." %}
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<section class="th-cite-card th-rel-finder-card mb-4" aria-label="{% trans 'Compare Any Two People' %}">
+    <form id="rel-finder-form" class="th-rel-finder-form" method="get" action="{% url 'trees:tree.relation' tree.slug %}">
+        <div class="th-rel-picker-field">
+            <label for="rel-picker-a" class="th-rel-picker-label">{% trans "Person A" %}</label>
+            <input
+                id="rel-picker-a"
+                type="search"
+                class="form-control form-control-sm"
+                placeholder="{% trans 'Type a name or year…' %}"
+                autocomplete="off"
+                spellcheck="false"
+                aria-autocomplete="list"
+                aria-controls="rel-results-a"
+                aria-expanded="false"
+            />
+            <div id="rel-results-a" class="viz-ev-focus-results th-rel-results" role="listbox" hidden></div>
+        </div>
+
+        <button
+            id="rel-swap-btn"
+            type="button"
+            class="btn btn-secondary btn-sm th-rel-swap-btn"
+            title="{% trans 'Swap Person A and Person B' %}"
+            aria-label="{% trans 'Swap Person A and Person B' %}"
+        >&harr;</button>
+
+        <div class="th-rel-picker-field">
+            <label for="rel-picker-b" class="th-rel-picker-label">{% trans "Person B" %}</label>
+            <input
+                id="rel-picker-b"
+                type="search"
+                class="form-control form-control-sm"
+                placeholder="{% trans 'Type a name or year…' %}"
+                autocomplete="off"
+                spellcheck="false"
+                aria-autocomplete="list"
+                aria-controls="rel-results-b"
+                aria-expanded="false"
+            />
+            <div id="rel-results-b" class="viz-ev-focus-results th-rel-results" role="listbox" hidden></div>
+        </div>
+
+        <button id="rel-compare-btn" type="submit" class="btn btn-primary btn-sm th-rel-submit-btn">
+            {% trans "Compare" %}
+        </button>
+    </form>
+    <p id="rel-finder-error" class="small text-danger mt-2 mb-0" hidden></p>
+</section>
+
+{% if lhs_person and rhs_person %}
+<section class="th-cite-card mb-4" aria-label="{% trans 'Relationship Summary' %}">
+    <div class="th-cite-card-head">
+        <h2>{% trans "Summary" %}</h2>
+    </div>
+
+    {% if tree_span.mrca_person %}
+        <div class="th-rel-summary-grid">
+            <div class="th-rel-callout">
+                <div class="th-rel-callout-who">
+                    {% gender_mini rhs_person %}
+                    <a class="th-tafel-person-link" href="{{rhs_person.get_absolute_url}}">{{rhs_person.name}}</a>
+                    {% if rhs_person.year_range and rhs_person.year_range != '?-?' %}
+                        <span class="th-rel-callout-years">({{rhs_person.year_range}})</span>
+                    {% endif %}
+                </div>
+                <div class="th-rel-callout-prompt">
+                    {% if lhs_is_me %}
+                        {% trans "Relation to me" %}
+                    {% else %}
+                        {% blocktrans with name=lhs_person.name %}Relation to {{name}}{% endblocktrans %}
+                    {% endif %}
+                </div>
+                <div class="th-rel-term">{{tree_span.relation_to_lhs.other}}</div>
+                {% if debug %}
+                    <div class="th-rel-debug text-muted small">({{tree_span.lhs_mrca.level}} : {{tree_span.rhs_mrca.level}})</div>
+                {% endif %}
+            </div>
+
+            <div class="th-rel-callout">
+                <div class="th-rel-callout-who">
+                    {% gender_mini lhs_person %}
+                    <a class="th-tafel-person-link" href="{{lhs_person.get_absolute_url}}">{{lhs_person.name}}</a>
+                    {% if lhs_person.year_range and lhs_person.year_range != '?-?' %}
+                        <span class="th-rel-callout-years">({{lhs_person.year_range}})</span>
+                    {% endif %}
+                </div>
+                <div class="th-rel-callout-prompt">
+                    {% blocktrans with name=rhs_person.name %}Relation to {{name}}{% endblocktrans %}
+                </div>
+                <div class="th-rel-term">{{tree_span.relation_to_rhs.other}}</div>
+                {% if debug %}
+                    <div class="th-rel-debug text-muted small">({{tree_span.rhs_mrca.level}} : {{tree_span.lhs_mrca.level}})</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="th-rel-mrca-bar">
+            <span class="th-rel-mrca-label">{% trans "Most Recent Common Ancestor" %}</span>
+            <div class="th-rel-mrca-value">
+                {% if lhs_person == rhs_person %}
+                    <span class="th-cite-meta-pill th-cite-role-pill">{% if lhs_is_me %}{% trans "Self (Me)" %}{% else %}{% trans "Same Person" %}{% endif %}</span>
+                {% elif tree_span.mrca_person == rhs_person %}
+                    <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Direct Ancestor" %}</span>
+                    <span class="th-rel-mrca-person">
+                        {% gender_mini rhs_person %}
+                        <a class="th-tafel-person-link" href="{{rhs_person.get_absolute_url}}">{{rhs_person.name}}</a>
+                    </span>
+                {% elif tree_span.mrca_person == lhs_person %}
+                    <span class="th-cite-meta-pill th-cite-role-pill">{% trans "Direct Descendant" %}</span>
+                    <span class="th-rel-mrca-person">
+                        {% gender_mini lhs_person %}
+                        <a class="th-tafel-person-link" href="{{lhs_person.get_absolute_url}}">{{lhs_person.name}}</a>
+                    </span>
+                {% else %}
+                    <span class="th-rel-mrca-person">
+                        {% gender_mini tree_span.mrca_person %}
+                        <a class="th-tafel-person-link" href="{{tree_span.mrca_person.get_absolute_url}}">
+                            {% if tree_span.mrca_person.given_name %}{{tree_span.mrca_person.given_name}}{% endif %}{% if tree_span.mrca_person.given_name and tree_span.mrca_person.family_name %} {% endif %}{% if tree_span.mrca_person.family_name %}<span class="th-tafel-surname">{{tree_span.mrca_person.family_name}}</span>{% endif %}
+                        </a>
+                        {% if tree_span.mrca_person.year_range and tree_span.mrca_person.year_range != '?-?' %}
+                            <span class="th-rel-callout-years">({{tree_span.mrca_person.year_range}})</span>
+                        {% endif %}
+                    </span>
+                    <span class="th-rel-mrca-pills">
+                        <span class="th-cite-meta-pill">{% if lhs_is_me %}{% trans "my" %}{% else %}{{lhs_person.name.strip}}'s{% endif %} {{tree_span.relation_to_lhs.mrca}}</span>
+                        <span class="th-cite-meta-pill">{{rhs_person.name.strip}}'s {{tree_span.relation_to_rhs.mrca}}</span>
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="th-rel-empty">
+            <p class="mb-1">
+                {% gender_mini lhs_person %} <a class="th-tafel-person-link" href="{{lhs_person.get_absolute_url}}">{{lhs_person.name}}</a>
+                <span class="th-vital-sep" aria-hidden="true">&harr;</span>
+                {% gender_mini rhs_person %} <a class="th-tafel-person-link" href="{{rhs_person.get_absolute_url}}">{{rhs_person.name}}</a>
+            </p>
+            <p class="text-muted mb-0">{% trans "No common biological ancestor was found between these two people in this tree." %}</p>
+        </div>
+    {% endif %}
+</section>
+
+{% if tree_span.mrca_person %}
+    <section class="th-cite-card mb-4" aria-label="{% trans 'Ancestral Paths' %}">
+        <div class="th-cite-card-head">
+            <h2>{% trans "Ancestral Paths" %}</h2>
+            <span class="small text-muted">{% trans "Generations from shared ancestor" %}</span>
+        </div>
+        <div class="th-table-scroll">
+            <table class="table th-archival-table th-relation-table">
+                <thead>
+                    <tr>
+                        <th class="th-col-num text-end">{% trans "Gen" %}</th>
+                        <th class="th-relation-half">
+                            <a href="{{lhs_person.get_absolute_url}}">{% if lhs_is_me %}{% trans "Me" %} ({{lhs_person.name}}){% else %}{{lhs_person.name}}{% endif %}</a>
+                        </th>
+                        <th class="th-col-num text-end th-relation-divider">{% trans "Gen" %}</th>
+                        <th class="th-relation-half">
+                            <a href="{{rhs_person.get_absolute_url}}">{{rhs_person.name}}</a>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mem_lhs, mem_rhs in generation_pairs %}
+                        <tr class="{% if forloop.first %}th-relation-mrca-row{% endif %}">
+                            <td class="th-col-num th-tafel-gen text-end {{mem_lhs.side}}-side">
+                                {% if mem_lhs %}{{mem_lhs.level}}{% endif %}
+                            </td>
+                            <td class="th-relation-half th-tafel-person-cell {{mem_lhs.side}}-side">
+                                {% if mem_lhs %}
+                                    {% gender_mini mem_lhs.person %}
+                                    <a class="th-tafel-person-link" href="{{mem_lhs.person.get_absolute_url}}">
+                                        {% if mem_lhs.person.given_name %}{{mem_lhs.person.given_name}}{% endif %}{% if mem_lhs.person.given_name and mem_lhs.person.family_name %} {% endif %}{% if mem_lhs.person.family_name %}<span class="th-tafel-surname">{{mem_lhs.person.family_name}}</span>{% endif %}{% if mem_lhs.person.suffix %}, {{mem_lhs.person.suffix}}{% endif %}
+                                    </a>
+                                    {% if mem_lhs.person.year_range and mem_lhs.person.year_range != '?-?' %}
+                                        <span class="th-tree-cell-years">({{mem_lhs.person.year_range}})</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td class="th-col-num th-tafel-gen text-end th-relation-divider {{mem_rhs.side}}-side">
+                                {% if mem_rhs %}{{mem_rhs.level}}{% endif %}
+                            </td>
+                            <td class="th-relation-half th-tafel-person-cell {{mem_rhs.side}}-side">
+                                {% if mem_rhs %}
+                                    {% gender_mini mem_rhs.person %}
+                                    <a class="th-tafel-person-link" href="{{mem_rhs.person.get_absolute_url}}">
+                                        {% if mem_rhs.person.given_name %}{{mem_rhs.person.given_name}}{% endif %}{% if mem_rhs.person.given_name and mem_rhs.person.family_name %} {% endif %}{% if mem_rhs.person.family_name %}<span class="th-tafel-surname">{{mem_rhs.person.family_name}}</span>{% endif %}{% if mem_rhs.person.suffix %}, {{mem_rhs.person.suffix}}{% endif %}
+                                    </a>
+                                    {% if mem_rhs.person.year_range and mem_rhs.person.year_range != '?-?' %}
+                                        <span class="th-tree-cell-years">({{mem_rhs.person.year_range}})</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="th-cite-card mb-4" aria-label="{% trans 'Pedigree Path A' %}">
+        <div class="th-cite-card-head">
+            <h2>{% if lhs_is_me %}{% trans "My Pedigree Path" %}{% else %}{% blocktrans with name=lhs_person.name %}Pedigree Path: {{name}}{% endblocktrans %}{% endif %}</h2>
+            <a class="small" href="{{lhs_person.get_fan_url}}">{% trans "Fan Chart" %}</a>
+        </div>
+        <div class="th-table-scroll">
+            {% tree_table_for_tree_span tree_span side_key='lhs' vertical=0 generation_limit=0 title='' %}
+        </div>
+    </section>
+
+    <section class="th-cite-card" aria-label="{% trans 'Pedigree Path B' %}">
+        <div class="th-cite-card-head">
+            <h2>{% blocktrans with name=rhs_person.name %}Pedigree Path: {{name}}{% endblocktrans %}</h2>
+            <a class="small" href="{{rhs_person.get_fan_url}}">{% trans "Fan Chart" %}</a>
+        </div>
+        <div class="th-table-scroll">
+            {% tree_table_for_tree_span tree_span side_key='rhs' vertical=0 title='' %}
+        </div>
+    </section>
+{% endif %}
+{% endif %}
+
+{% endblock %}

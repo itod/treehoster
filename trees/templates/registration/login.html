@@ -1,0 +1,72 @@
+{% extends 'trees/base.html' %}
+{% load static i18n %}
+
+{% block title %}{% trans "Login" %}{% endblock %}
+{% block body-id %}login{% endblock %}
+
+{% block content %}
+<div class="th-auth-wrap">
+    <section class="th-auth-card" aria-labelledby="auth-login-title">
+        {% if enable_login %}
+            <header class="th-auth-header">
+                <h1 id="auth-login-title" class="th-auth-title">{% trans "Login" %}</h1>
+                {% if website.subtitle %}
+                    <p class="th-auth-subtitle">{{website.subtitle}}</p>
+                {% elif website.title %}
+                    <p class="th-auth-subtitle">{{website.title}}</p>
+                {% endif %}
+            </header>
+
+            {% if form.errors %}
+                <div class="alert alert-danger th-auth-alert" role="alert">
+                    {% trans "Your username and password didn't match. Please try again." %}
+                </div>
+            {% endif %}
+
+            {% if next %}
+                <div class="alert alert-info th-auth-alert" role="status">
+                    {% if user.is_authenticated %}
+                        {% trans "Your account doesn't have access to this page. To proceed, please log in with an account that has access." %}
+                    {% else %}
+                        {% trans "Please log in to view this page." %}
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'login' %}" class="th-auth-form">
+                {% csrf_token %}
+
+                <div class="th-auth-field">
+                    <label for="{{form.username.id_for_label}}" class="th-auth-label">{% trans "Username" %}</label>
+                    {{form.username}}
+                    {{form.username.errors}}
+                </div>
+
+                <div class="th-auth-field">
+                    <label for="{{form.password.id_for_label}}" class="th-auth-label">{% trans "Password" %}</label>
+                    {{form.password}}
+                    {{form.password.errors}}
+                </div>
+
+                <input type="hidden" name="next" value="{{next}}"/>
+
+                <div class="th-auth-actions">
+                    <button type="submit" name="submit" class="btn btn-primary th-auth-submit">{% trans "Login" %}</button>
+                </div>
+            </form>
+
+            <footer class="th-auth-footer">
+                <a href="{% url 'password_reset' %}">{% trans "Forgot your password?" %}</a>
+            </footer>
+        {% else %}
+            <header class="th-auth-header">
+                <h1 id="auth-login-title" class="th-auth-title">{% trans "Login Disabled" %}</h1>
+                <p class="th-auth-subtitle">{% trans "User login is disabled on this site." %}</p>
+            </header>
+            <div class="th-auth-actions">
+                <a href="{% url 'trees:home' %}" class="btn btn-secondary">{% trans "Return Home" %}</a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

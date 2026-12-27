@@ -1,0 +1,16 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}Tree Hoster | {% trans "Add Event" %}{% endblock %}
+
+{% block content %}
+
+<div class="row">
+    <div class="col">
+        <h2>{% trans "Add Event" %}</h2>
+    </div>
+</div>
+
+{% include 'trees/event/form.html' %}
+
+{% endblock %}

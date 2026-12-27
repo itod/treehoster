@@ -1,0 +1,17 @@
+{% load i18n %}{% if breadcrumbs %}
+<nav class="th-breadcrumbs" aria-label="{% trans 'Breadcrumb' %}">
+    <div class="container">
+        <ol class="th-breadcrumb-list">
+            {% for crumb in breadcrumbs %}
+                <li class="th-breadcrumb-item{% if forloop.last %} is-current{% endif %}"{% if forloop.last %} aria-current="page"{% endif %}>
+                    {% if crumb.url and not forloop.last %}
+                        <a href="{{ crumb.url }}" title="{{ crumb.label }}">{{ crumb.label }}</a>
+                    {% else %}
+                        <span title="{{ crumb.label }}">{{ crumb.label }}</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    </div>
+</nav>
+{% endif %}

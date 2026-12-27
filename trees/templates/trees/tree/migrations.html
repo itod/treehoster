@@ -1,0 +1,80 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Village Network" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-migrations{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}" defer></script>
+<script type="text/javascript" src="{% static 'trees/migrations.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ migrations_data|json_script:"migrations-chart-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Village Intermarriage &amp; Migration Network" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            &middot; <span id="mig-stats-badge"></span>
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{{ tree.get_origin_flow_url }}" class="btn btn-secondary btn-sm">{% trans "Origin Flow" %}</a>
+        <a href="{{ tree.get_timeline_url }}" class="btn btn-secondary btn-sm">{% trans "Lifespan Timeline" %}</a>
+    </div>
+</div>
+
+<div class="viz-controls-bar">
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Connections" %}</span>
+        <select id="mig-mode-select" class="form-select form-select-sm">
+            <option value="all">{% trans "All Connections" %}</option>
+            <option value="parent_child">{% trans "Parent → Child Migrations" %}</option>
+            <option value="marriage">{% trans "Inter-Village Marriages" %}</option>
+            <option value="lifetime">{% trans "Lifetime Moves (Birth → Death/Arrival)" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Villages" %}</span>
+        <select id="mig-topn-select" class="form-select form-select-sm">
+            <option value="8">{% trans "Top 8" %}</option>
+            <option value="12" selected>{% trans "Top 12" %}</option>
+            <option value="16">{% trans "Top 16" %}</option>
+            <option value="20">{% trans "Top 20" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-check">
+        <input id="mig-cross-toggle" type="checkbox" checked/>
+        <span>{% trans "Cross-town moves only" %}</span>
+    </label>
+
+    <div class="viz-ctrl-zoom">
+        <button type="button" id="mig-shuffle-btn" class="btn btn-secondary btn-sm" title="{% trans "Randomize colors" %}">&#8635; {% trans "Colors" %}</button>
+        <button type="button" id="mig-export-btn" class="btn btn-secondary btn-sm" title="{% trans "Download PNG" %}">{% trans "PNG" %}</button>
+    </div>
+</div>
+
+<div class="viz-chord-layout">
+    <section class="viz-section viz-chord-main">
+        <p class="text-muted small mt-0 mb-2">
+            {% trans "Outer arcs represent villages sized by connection volume; ribbons link towns connected by marriage or migration. Hover or click any arc or ribbon to explore." %}
+        </p>
+        <div id="mig-svg-host" class="viz-chord-host"></div>
+    </section>
+
+    <aside class="viz-section viz-chord-side">
+        <h2 id="mig-detail-title">{% trans "Select a Village or Route" %}</h2>
+        <p id="mig-detail-meta" class="text-muted small mb-2"></p>
+        <p class="mb-2">
+            <a id="mig-detail-loc-link" href="#" class="btn btn-secondary btn-sm" hidden>{% trans "View All Events in Town" %}</a>
+        </p>
+        <ul id="mig-detail-list" class="viz-detail-list"></ul>
+    </aside>
+</div>
+
+<div id="mig-tooltip" class="viz-fixed-tooltip" hidden></div>
+{% endblock %}

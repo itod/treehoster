@@ -1,0 +1,120 @@
+{% extends 'trees/base.html' %}
+{% load static i18n trees_extras %}
+
+{% block title %}{% trans "Lineage Stripes" %}: {{tree.name}}{% endblock %}
+{% block body-id %}tree-stripes{% endblock %}
+
+{% block head %}
+<script type="text/javascript" src="{% static 'trees/viz_common.js' %}?v=4" defer></script>
+<script type="text/javascript" src="{% static 'trees/stripes.js' %}?v=2" defer></script>
+{% endblock %}
+
+{% block content %}
+{{ stripes_data|json_script:"stripes-chart-data" }}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Lineage Stripes" %}</h1>
+        <p class="viz-page-subtitle">
+            <a href="{{ tree.get_absolute_url }}">{{ tree.name }}</a>
+            {% if stripes_data.focus %}
+                &middot; {% trans "Root" %}:
+                <a href="{{ stripes_data.focus.url }}">{{ stripes_data.focus.name }}</a>
+                {% if stripes_data.focus.years %}({{ stripes_data.focus.years }}){% endif %}
+            {% endif %}
+            &middot; <span id="stripes-stats-badge"></span>
+        </p>
+    </div>
+    <div class="viz-page-actions">
+        {% if stripes_data.people_picker %}
+            <div class="viz-popover-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" data-viz-popover="stripes-focus-popover" aria-expanded="false">
+                    {% trans "Center Person" %} &#9662;
+                </button>
+                <div id="stripes-focus-popover" class="viz-popover viz-ev-focus-popover" hidden>
+                    <div class="viz-popover-title">{% trans "Recenter Stripes On" %}</div>
+                    <input type="search" id="stripes-focus-search" class="form-control form-control-sm mb-2" placeholder="{% trans 'Filter by name or year…' %}" autocomplete="off"/>
+                    <div id="stripes-focus-results" class="viz-ev-focus-results" role="listbox"></div>
+                    {% if stripes_data.root_viz_url and not stripes_data.is_root_person %}
+                        <div class="viz-ev-focus-foot">
+                            <a href="{{ stripes_data.root_viz_url }}" class="btn btn-secondary btn-sm">{% trans "Reset to Tree Root" %}</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+        <a href="{{ tree.get_fan_url }}" class="btn btn-secondary btn-sm">{% trans "Fan Chart" %}</a>
+        <a href="{{ tree.get_origin_flow_url }}" class="btn btn-secondary btn-sm">{% trans "Origin Flow" %}</a>
+    </div>
+</div>
+
+<div class="viz-controls-bar mb-3">
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Color" %}</span>
+        <select id="stripes-color-select" class="form-select form-select-sm">
+            <option value="evidence">{% trans "Archival Evidence" %}</option>
+            <option value="village">{% trans "Birth Village / Town" %}</option>
+            <option value="quadrant">{% trans "4-Lineage Quadrant" %}</option>
+            <option value="gender">{% trans "Gender" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Generations" %}</span>
+        <select id="stripes-gens-select" class="form-select form-select-sm">
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Layout" %}</span>
+        <select id="stripes-layout-select" class="form-select form-select-sm">
+            <option value="pedigree" selected>{% trans "Pedigree Slots (show gaps)" %}</option>
+            <option value="compact">{% trans "Compact Tapestry (known only)" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-group">
+        <span class="viz-ctrl-label">{% trans "Order" %}</span>
+        <select id="stripes-order-select" class="form-select form-select-sm">
+            <option value="stratigraphy" selected>{% trans "Oldest on Top (Stratigraphy)" %}</option>
+            <option value="root_top">{% trans "Root on Top" %}</option>
+        </select>
+    </label>
+
+    <label class="viz-ctrl-check">
+        <input id="stripes-labels-toggle" type="checkbox" checked/>
+        <span>{% trans "Names on wide slots" %}</span>
+    </label>
+
+    <div class="viz-ctrl-zoom">
+        <button type="button" id="stripes-shuffle-btn" class="btn btn-secondary btn-sm" title="{% trans 'Shuffle palette' %}">&#8635; {% trans "Colors" %}</button>
+        <button type="button" id="stripes-export-btn" class="btn btn-secondary btn-sm" title="{% trans 'Download high-DPI poster PNG' %}">{% trans "Poster PNG" %}</button>
+    </div>
+</div>
+
+<section class="th-cite-card th-stripes-stage-card mb-3" aria-label="{% trans 'Lineage Stripes Canvas' %}">
+    <p class="small text-muted mt-0 mb-2">
+        {% trans "Each horizontal band represents one generation of ancestors. Hover or tap any stripe to inspect; click a legend swatch to spotlight that lineage across all generations." %}
+    </p>
+    <div id="stripes-canvas-wrap" class="th-stripes-canvas-wrap">
+        <canvas id="stripes-canvas" class="th-stripes-canvas"></canvas>
+    </div>
+    <div id="stripes-legend" class="th-stripes-legend" aria-label="{% trans 'Lineage legend' %}"></div>
+</section>
+
+<div id="stripes-tooltip" class="viz-fixed-tooltip" hidden></div>
+
+<div id="stripes-action-card" class="viz-action-card" hidden role="dialog" aria-label="{% trans 'Ancestor actions' %}">
+    <button type="button" class="viz-action-close" id="stripes-action-close" aria-label="{% trans 'Close' %}">&times;</button>
+    <div class="viz-action-name" id="stripes-action-name"></div>
+    <div class="viz-action-meta" id="stripes-action-meta"></div>
+    <div class="viz-action-links" id="stripes-action-links"></div>
+</div>
+{% endblock %}

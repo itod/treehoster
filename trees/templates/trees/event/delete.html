@@ -1,0 +1,48 @@
+{% extends 'trees/base.html' %}
+{% load i18n trees_extras %}
+
+{% block title %}{% trans "Delete Event" %}: {{event.name}}{% endblock %}
+
+{% block content %}
+
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Delete Event" %}</h1>
+    </div>
+</div>
+
+<section class="th-cite-card th-delete-card">
+    <p>{% trans "Really delete this event?" %}</p>
+    <dl class="th-cite-dl mb-3">
+        {% if person %}
+            <dt>{% trans "Person" %}</dt>
+            <dd><a href="{{person.get_absolute_url}}">{{person.name}}</a></dd>
+        {% endif %}
+        {% if family %}
+            <dt>{% trans "Family" %}</dt>
+            <dd><a href="{{family.get_absolute_url}}">{{family.name}}</a></dd>
+        {% endif %}
+        <dt>{% trans "Type" %}</dt>
+        <dd>{{event.event_type.name}}</dd>
+        {% if event.date_text %}
+            <dt>{% trans "Date" %}</dt>
+            <dd>{{event.date_text}}{% if event.date %} ({{event.date|trees_date}}){% endif %}</dd>
+        {% endif %}
+        {% if event.location %}
+            <dt>{% trans "Location" %}</dt>
+            <dd>{{event.location}}</dd>
+        {% endif %}
+        {% if event.description %}
+            <dt>{% trans "Description" %}</dt>
+            <dd>{{event.description}}</dd>
+        {% endif %}
+    </dl>
+    <form method="post" action="" class="th-form-actions">
+        {% csrf_token %}
+        {{form}}
+        <button type="submit" name="submit" class="btn btn-danger">{% trans "Delete Event" %}</button>
+        <a href="{{event.get_absolute_url}}" role="button" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </form>
+</section>
+
+{% endblock %}

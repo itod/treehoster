@@ -1,0 +1,39 @@
+<record>
+  <source>
+    <title>Heidelberg, Evangelische Kirche, Taufen 1840-1860</title>
+    <page>42</page>
+    <slide>21</slide>
+    <date>14 May 1847</date>
+    <notes>Sample fictional parish baptism entry included with the TreeHoster demo dataset.</notes>
+  </source>
+  <bodies>
+    <body lang="de">
+      <table>
+        <tr>
+          <th>Nr.</th>
+          <th>Täufling &amp; Eltern</th>
+          <th>Datum</th>
+        </tr>
+        <tr>
+          <td>18</td>
+          <td><strong>Friedrich Karl Vogel</strong>, ehelicher Sohn des Johann Georg Vogel, Schreinermeister zu Heidelberg, und der Anna Maria geb. Lindner aus Freiburg.</td>
+          <td>Geb. 9. Mai<br/>Get. 14. Mai 1847</td>
+        </tr>
+      </table>
+    </body>
+    <body lang="en">
+      <table>
+        <tr>
+          <th>No.</th>
+          <th>Child &amp; Parents</th>
+          <th>Date</th>
+        </tr>
+        <tr>
+          <td>18</td>
+          <td><strong>Friedrich Karl Vogel</strong>, legitimate son of Johann Georg Vogel, master carpenter of Heidelberg, and Anna Maria née Lindner of Freiburg.</td>
+          <td>Born 9 May<br/>Bapt. 14 May 1847</td>
+        </tr>
+      </table>
+    </body>
+  </bodies>
+</record>

@@ -1,0 +1,50 @@
+{% extends 'trees/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Site Images" %}{% endblock %}
+
+{% block content %}
+<div class="viz-page-header">
+    <div>
+        <h1 class="viz-page-title">{% trans "Site & Page Images" %}</h1>
+        <p class="viz-page-subtitle">{{images|length}} {% if images|length == 1 %}{% trans "file" %}{% else %}{% trans "files" %}{% endif %}</p>
+    </div>
+    <div class="viz-page-actions">
+        <a href="{% url 'trees:page_image.add' %}" class="btn btn-primary btn-sm">{% trans "Upload Image" %}</a>
+    </div>
+</div>
+
+{% if images %}
+<div class="row g-3">
+    {% for img in images %}
+        <div class="col-md-4">
+            <div class="card h-100">
+                {% if img.image and img.is_image %}
+                    <img src="{{img.image.url}}" class="card-img-top th-site-img-thumb" alt="{{img.alt_text|default:img.slug}}"/>
+                {% elif img.image %}
+                    <div class="card-img-top th-site-file-thumb">
+                        <a href="{{img.image.url}}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">{{img.original_filename|default:img.slug}}</a>
+                    </div>
+                {% endif %}
+                <div class="card-body">
+                    <h6 class="card-title"><code>{{img.original_filename|default:img.slug}}</code></h6>
+                    {% if img.caption %}<p class="card-text small">{{img.caption}}</p>{% endif %}
+                    <div class="small text-muted mb-2">
+                        {% if img.page and img.original_filename %}
+                            In page: <code>[[image:{{img.original_filename}}]]</code><br/>
+                        {% endif %}
+                        Global: <code>[[image:{{img.slug}}]]</code>
+                    </div>
+                    {% if img.page %}
+                        <div class="small mb-2">{% trans "Page" %}: <a href="{{img.page.get_absolute_url}}">{{img.page.title}}</a></div>
+                    {% endif %}
+                    <a href="{{img.get_delete_url}}" class="btn btn-sm btn-outline-danger">{% trans "Delete" %}</a>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% else %}
+    <p class="text-muted">{% trans "No site images uploaded yet." %}</p>
+{% endif %}
+{% endblock %}
